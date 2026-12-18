@@ -61,7 +61,9 @@ $common = @('README.md','LICENSE','THIRD_PARTY_NOTICES.md',
             'plugin/session-gate.cjs','SECURITY.md','CHANGELOG.md','CONTRIBUTING.md','CODE_OF_CONDUCT.md')
 $addon = @('plugin/orca-plugin.json','plugin/worker.mjs','plugin/README.md')
 $companion=$common+$addon+@('dist/sidebar.js','OrcaGroupsPlugin.exe')
-$portable=$common+@('dist/sidebar.js','OrcaGroups.exe')
+$setup=@('installer/build.cjs','installer/manage.cjs','installer/shortcuts.cjs','installer/Shortcuts.cs',
+         'installer/zip.cjs','Setup-Shortcuts.cmd','Restore-Shortcuts.cmd')
+$portable=$common+$setup+@('dist/sidebar.js','OrcaGroups.exe')
 New-SidebarArchive -Flavor 'portable' -Files $portable
 New-SidebarArchive -Flavor 'plugin-preview' -Files $companion
 if($WithRuntime){
@@ -69,10 +71,9 @@ if($WithRuntime){
     New-SidebarArchive -Flavor 'plugin-preview' -Files $companion -Runtime $true
 }
 $dev = @('src/renderer.js','src/manager.js','src/manager.css','src/transfer.js','src/model.js','src/StartOrca.cs',
-         'build.cjs','build-windows.ps1','installer/build.cjs','installer/cli.cjs',
-         'installer/manage.cjs','installer/shortcuts.cjs','installer/Shortcuts.cs','test/installer.test.mjs',
+         'build.cjs','build-windows.ps1','installer/cli.cjs','test/installer.test.mjs',
          'test/model.test.mjs','test/windows.test.mjs','test/transfer.test.mjs',
          'test/session-gate.test.mjs','test/lifecycle.test.mjs','test/compatibility.test.mjs',
          '.github/workflows/ci.yml','.github/PULL_REQUEST_TEMPLATE.md',
          '.github/ISSUE_TEMPLATE/bug_report.md','.github/ISSUE_TEMPLATE/feature_request.md','.gitignore','.gitattributes')
-New-SidebarArchive -Flavor 'source' -Files ($common+$addon+$dev)
+New-SidebarArchive -Flavor 'source' -Files ($common+$addon+$setup+$dev)

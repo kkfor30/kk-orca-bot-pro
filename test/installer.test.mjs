@@ -98,3 +98,19 @@ test('第二个入口写入失败时，回滚已接入的桌面快捷方式和�
   assert.deepEqual(fs.readFileSync(paths.desktop), desktop)
   assert.equal(fs.existsSync(dirs.root), false)
 })
+
+test('ZIP 使用预编译启动器，原图标接入稳定路径，恢复后还原原始文件', {
+  skip: process.platform !== 'win32' || !fs.existsSync(new URL('../OrcaGroups.exe', import.meta.url))
+}, t => {
+  const {run: zip} = require('../installer/zip.cjs')
+  const {dirs, paths, link, launcher} = fixture(t)
+  prepare([link(paths.desktop)])
+  const original = fs.readFileSync(paths.desktop)
+  zip('install', dirs, () => {})
+  assert.equal(inspect([paths.desktop])[paths.desktop].target, launcher)
+  assert.deepEqual(fs.readFileSync(launcher), fs.readFileSync(new URL('../OrcaGroups.exe', import.meta.url)))
+  assert.equal(fs.existsSync(path.join(dirs.root, 'app', 'Setup-Shortcuts.cmd')), false)
+  zip('uninstall', dirs, () => {})
+  assert.deepEqual(fs.readFileSync(paths.desktop), original)
+  assert.equal(fs.existsSync(launcher), false)
+})

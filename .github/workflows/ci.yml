@@ -17,7 +17,8 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: ${{ matrix.node }}
-      - run: node build.cjs
+      - shell: powershell
+        run: ./build-windows.ps1
       - run: node --test
       - name: Verify npx package and command
         shell: pwsh
@@ -31,8 +32,6 @@ jobs:
           Set-Location -LiteralPath $env:RUNNER_TEMP
           $version = npx.cmd --offline --yes "--package=$archive" kk-orca-bot-sidebar --version
           if ($LASTEXITCODE -or $version -ne $package.version) { throw 'npx version check failed.' }
-      - shell: powershell
-        run: ./build-windows.ps1
       - run: node --check dist/sidebar.js
       - name: Verify archive checksums and source coverage
         shell: pwsh

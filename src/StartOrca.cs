@@ -11,7 +11,7 @@ using System.Collections.Generic;
 
 [assembly: AssemblyTitle("Orca Bot Groups for Windows")]
 [assembly: AssemblyDescription("Windows community sidebar launcher")]
-[assembly: AssemblyVersion("0.5.0.7")]
+[assembly: AssemblyVersion("0.5.0.8")]
 
 internal static class StartOrca {
 #if PLUGIN
@@ -345,10 +345,71 @@ internal static class StartOrca {
     }
   }
 
+  // Only a downloaded ZIP includes the setup scripts. Installed copies, npx,
+  // plugin builds, preflight checks and isolated profiles never prompt on startup.
+  static bool HasSetup() {
+#if PLUGIN
+    return false;
+#else
+    return File.Exists(Path.Combine(Folder,"Setup-Shortcuts.cmd"))
+      && File.Exists(Path.Combine(Folder,@"installer\zip.cjs"))
+      && String.IsNullOrEmpty(Environment.GetEnvironmentVariable("ORCA_USER_DATA_PATH"))
+      && String.IsNullOrEmpty(Environment.GetEnvironmentVariable("ORCA_GROUPS_EXE"));
+#endif
+  }
+
+  static int ConfigureIcons(string node, bool restore, bool explicitRequest) {
+    const string title="Orca 侧栏分组";
+    string choice=Path.Combine(Folder,"shortcut-choice.txt");
+    string question=restore
+      ? "恢复原来的 Orca 快捷方式并卸载已安装的分组启动器？\n\n将还原本工具通过 ZIP 或 npx 设置的入口，保留后来改过的快捷方式、分组布局、账号和会话。请先从托盘完全退出 Orca。"
+      : "以后点原来的 Orca 图标，也要显示分组吗？\n\n选“是”会把分组启动器保存到当前用户目录，备份并设置桌面、开始菜单和已固定任务栏中的标准 Orca 快捷方式。自定义入口保留。\n\n"
+        + (explicitRequest ? "选“否”取消设置。" : "选“否”仅从解压目录使用。以后可双击 Setup-Shortcuts.cmd 设置原图标。");
+    var result=MessageBox.Show(question,title,restore || explicitRequest ? MessageBoxButtons.YesNo : MessageBoxButtons.YesNoCancel,
+        MessageBoxIcon.Question,restore ? MessageBoxDefaultButton.Button2 : MessageBoxDefaultButton.Button1);
+    if(result!=DialogResult.Yes) {
+      if(result==DialogResult.No && !restore && !explicitRequest) {
+        try { File.WriteAllText(choice,"portable"); } catch(IOException) {} catch(UnauthorizedAccessException) {}
+        return -1; // Continue with a portable launch.
+      }
+      return 0;
+    }
+    var info=new ProcessStartInfo(node,"\""+Path.Combine(Folder,@"installer\zip.cjs")+"\" "+(restore?"uninstall":"install")) {
+      WorkingDirectory=Folder, UseShellExecute=false, CreateNoWindow=true,
+      RedirectStandardOutput=true, StandardOutputEncoding=System.Text.Encoding.UTF8
+    };
+    CleanEnvironment(info);
+    using(var setup=Process.Start(info)) {
+      string output=setup.StandardOutput.ReadToEnd().Trim();
+      setup.WaitForExit();
+      if(setup.ExitCode!=0) return Notice("快捷方式设置未完成。请检查解压目录是否完整。\n"+output,false);
+      try { File.WriteAllText(choice,restore?"portable":"installed"); } catch(IOException) {} catch(UnauthorizedAccessException) {}
+      if(restore || explicitRequest) {
+        MessageBox.Show(output,title,MessageBoxButtons.OK,MessageBoxIcon.Information);
+        return 0;
+      }
+      if(output.Contains("保留其他入口"))
+        MessageBox.Show("已保留自定义图标。请使用本次设置的入口。\n\n"+output,title,MessageBoxButtons.OK,MessageBoxIcon.Information);
+    }
+    string entry=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+      @"kk-orca-bot-sidebar\app\OrcaGroups.exe");
+    using(Process.Start(new ProcessStartInfo(entry) { UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(entry) })) {}
+    return 0;
+  }
+
   [STAThread]
   static int Main(string[] args) {
     bool check=args.Length==1 && args[0]=="--check";
     try {
+      bool setup=args.Length==1 && args[0]=="--setup";
+      bool restore=args.Length==1 && args[0]=="--restore";
+      if((setup || restore) && !HasSetup())
+        return Notice("请在完整解压的独立版目录中运行，使用默认的 Orca 安装位置和日常资料。",false);
+      if(restore) {
+        string runtime=FindNode();
+        if(runtime==null) return Notice("请使用包含 Node.js 的完整 ZIP。",false);
+        return ConfigureIcons(runtime,true,true);
+      }
       string exe=Environment.GetEnvironmentVariable("ORCA_GROUPS_EXE");
       if (String.IsNullOrWhiteSpace(exe))
         exe=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\orca\Orca.exe");
@@ -365,6 +426,10 @@ internal static class StartOrca {
       foreach(string file in new[]{"launch.cjs",@"dist\sidebar.js",@"src\windows.cjs",@"src\sidebar.cjs",@"src\runtime-info.cjs",@"plugin\session-gate.cjs","package.json"})
         if(!File.Exists(Path.Combine(Folder,file)))return Notice("启动文件缺失，请完整解压。",check);
       if (check) return CheckPipes(exe,node);
+      if(setup || (args.Length==0 && HasSetup() && !File.Exists(Path.Combine(Folder,"shortcut-choice.txt")))) {
+        int result=ConfigureIcons(node,false,setup);
+        if(result>=0) return result;
+      }
       using (var sha=System.Security.Cryptography.SHA256.Create()) {
         string scope=BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(
           Path.GetFullPath(Profile).TrimEnd('\\').ToUpperInvariant()))).Replace("-","").Substring(0,24);

@@ -1,5 +1,21 @@
 # 使用指南
 
+## ZIP 设置和恢复原图标
+
+完整解压独立版 ZIP，保存任务并从系统托盘完全退出 Orca。第一次双击 `OrcaGroups.exe` 时，按你的使用习惯选择。
+
+| 选择 | 以后从哪里启动 |
+| --- | --- |
+| 是 | 安装分组启动器，再打开原来的 Orca。以后点已设置的桌面、开始菜单或任务栏图标即可。 |
+| 否 | 保留原快捷方式，从解压目录的 `OrcaGroups.exe` 启动。请保留整个目录。 |
+| 取消 | 本次不启动，下次再选择。 |
+
+**哪些图标会改**　只接入当前用户指向默认位置官方程序且没有附加参数的标准 Orca 快捷方式。保留其他自定义入口。不会自动固定任务栏图标。如果 Windows 仍使用旧的固定项，可取消固定，再从已接入的桌面入口重新固定。
+
+**安装位置**　选「是」后，启动器和依赖保存在 `%LOCALAPPDATA%\kk-orca-bot-sidebar\app`。完整包还会复制 Node.js 和许可证。日常使用不再依赖解压目录。首次选择保存在解压目录的 `shortcut-choice.txt`。插件预览、隔离试用和指定自定义路径时不显示首次设置提示。
+
+**更换选择或恢复**　先从托盘完全退出 Orca。双击独立版解压目录的 `Setup-Shortcuts.cmd` 可以重新设置原图标。双击 `Restore-Shortcuts.cmd` 并确认，会移除本工具安装的组件并还原仍由它管理的快捷方式。若已删除解压目录，可重新下载并解压完整包。ZIP 与 npx 共用一份安装记录，任选一种即可，卸载都保留分组布局。
+
 ## 命令行安装与卸载
 
 Windows 版 Orca 安装在默认位置时，可用 Node.js 22+ 和 Git 从 GitHub 直接安装。下面的命令按需选用。PowerShell 如果限制了 `npx.ps1`，可将开头的 `npx` 换成 `npx.cmd`。
@@ -31,8 +47,8 @@ npx --yes https://codeload.github.com/kkfor30/kk-orca-bot-sidebar/tar.gz/refs/he
 
 - 只处理当前用户的普通 `Orca.lnk`。缺少桌面或开始菜单快捷方式时会补建。保留自定义目标和带启动参数的快捷方式。没有可用入口时会尝试创建桌面的 `Orca Sidebar.lnk`。
 - 任务栏只处理已经固定的标准快捷方式。Windows 可能缓存固定项。如果仍打开原生列表，可取消固定，再从已接入的桌面快捷方式重新固定。
-- 启动器位于 `%LOCALAPPDATA%\kk-orca-bot-sidebar\app`，日常启动需要系统 PATH 中的 Node.js 22+。`install.json` 保存原快捷方式及校验信息，请保留到卸载完成。更新和卸载会保留你后来修改过的快捷方式。
-- 卸载会移除自动创建且未改动的快捷方式，按原文件还原接管的入口，保留账号、会话、分组布局和使用日志。ZIP 版和其他自定义启动器需单独管理。
+- 启动器位于 `%LOCALAPPDATA%\kk-orca-bot-sidebar\app`，通过 npx 全新安装时，日常启动需要系统 PATH 中的 Node.js 22+。`install.json` 保存原快捷方式及校验信息，请保留到卸载完成。更新和卸载会保留你后来修改过的快捷方式。
+- 卸载会移除自动创建且未改动的快捷方式，按原文件还原接管的入口，保留账号、会话、分组布局和使用日志。只解压过的便携版和其他自定义启动器需单独管理。
 - 安装或更新时，安装器使用 Windows 自带的 .NET Framework 编译器。若电脑缺少该组件、无法访问 GitHub 仓库，或 Orca 使用自定义安装位置，请用 [ZIP 版](../README.md#下载-zip)。
 
 ## 核对下载文件
@@ -40,7 +56,7 @@ npx --yes https://codeload.github.com/kkfor30/kk-orca-bot-sidebar/tar.gz/refs/he
 先确认来源。下载同名 ZIP 和 `.zip.sha256` 到同一目录，打开 PowerShell，将下方的文件名改成实际下载的文件名。
 
 ```powershell
-$file = 'orca-bot-groups-windows-0.5.0-beta.7-portable-with-node-x64.zip'
+$file = 'orca-bot-groups-windows-0.5.0-beta.8-portable-with-node-x64.zip'
 $expected = ((Get-Content -LiteralPath "$file.sha256" -Raw) -split '\s+')[0]
 if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $expected) {
     throw 'SHA-256 mismatch'
@@ -75,7 +91,7 @@ $env:ORCA_GROUPS_EXE = 'D:\Apps\Orca\Orca.exe'
 ## 换机、升级和卸载
 
 1. 从「管理分类 → 备份」导出 JSON。导入时先核对匹配数量。完整标识优先，换机后仅在两边的 UUID 都唯一时自动重新关联，未匹配条目保留。恢复备份会替换当前布局，可在同一面板中撤销。
-2. 先退出 Orca，再把新版解压到新的目录。插件版请同时更新配套插件。使用同一份日常 Orca 资料时，启动器会继续使用已有布局。独立试用资料需单独保存。不同设备之间不会自动同步，同一份资料请避免在两个窗口同时编辑。
+2. 先退出 Orca，再把新版解压到新的目录。已设置原图标时，在新版独立包里运行 `Setup-Shortcuts.cmd` 更新。插件版请同时更新配套插件。使用同一份日常 Orca 资料时，启动器会继续使用已有布局。独立试用资料需单独保存。不同设备之间不会自动同步，同一份资料请避免在两个窗口同时编辑。
 3. 停用插件版可以撤下分组。卸载插件版时先在 Orca 的已安装插件中移除插件。两种版本都要在完全退出后再删除解压目录。保留日常资料即可保留分类，原生会话和账号不受卸载影响。
 
 ## 看不到分组时

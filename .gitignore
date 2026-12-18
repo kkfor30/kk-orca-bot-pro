@@ -3,6 +3,7 @@
 /_internal/
 /runtime/
 /isolated-data/
+/shortcut-choice.txt
 *.sha256
 *.bak
 *.tmp
