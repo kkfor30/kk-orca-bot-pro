@@ -54,7 +54,9 @@ function New-SidebarArchive([string]$Flavor, [string[]]$Files, [bool]$Runtime=$f
     Write-Output "$base.zip  $hash"
 }
 
-$common = @('README.md','LICENSE','THIRD_PARTY_NOTICES.md','docs/manager.png','docs/category.png','docs/device.png','docs/guide.md',
+$common = @('README.md','LICENSE','THIRD_PARTY_NOTICES.md',
+            'assets/readme/hero.svg','assets/readme/view-category.png','assets/readme/view-device.png',
+            'docs/manager.png','docs/category.png','docs/device.png','docs/guide.md',
             'Try-Isolated.ps1','package.json','launch.cjs','src/sidebar.cjs','src/windows.cjs','src/runtime-info.cjs','src/compatibility.js',
             'plugin/session-gate.cjs','SECURITY.md','CHANGELOG.md','CONTRIBUTING.md','CODE_OF_CONDUCT.md')
 $addon = @('plugin/orca-plugin.json','plugin/worker.mjs','plugin/README.md')

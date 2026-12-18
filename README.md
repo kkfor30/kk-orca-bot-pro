@@ -1,72 +1,93 @@
-# Orca Bot Groups for Windows
+<p align="center">
+  <img src="assets/readme/hero.svg" width="100%" alt="kk-orca-bot-group，为 Windows 版 Orca 的 Bot 和群聊添加分组和置顶。常用的置顶，其余的分组。">
+</p>
 
-把常用的 Bot 和群聊置顶，在同一个 Bots 左栏里切换「按分类」和「按设备」。分类、顺序和隐藏状态保存在本机，原来的对话仍在 Orca 里打开。
+<p align="center">
+  <a href="https://github.com/kkfor30/kk-orca-bot-group/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-portable-with-node-x64.zip"><strong>下载 Windows x64 测试版</strong></a> &nbsp;·&nbsp; <a href="#快速开始">快速开始</a> &nbsp;·&nbsp; <a href="#其他版本">其他版本</a>
+</p>
 
-**Windows 社区扩展 · 测试版**　已在 Orca 1.4.313 测试。需要先安装 Orca。扩展通过配套入口启动官方客户端，不替换官方程序或更新器。
+**kk-orca-bot-group** 给 Windows 版 [Orca](https://orca.dev/) 的左栏加上了分组和置顶。
 
-| 按分类 | 按设备 |
-| :---: | :---: |
-| <img src="docs/category.png" width="330" alt="Bots 顶部显示两个置顶项，下方按自定义分类排列"> | <img src="docs/device.png" width="330" alt="同一批置顶项，下方按设备名排列"> |
+把「选题会」群聊和负责校对、配图的 Bot 放进「每周专栏」。再把「选题会」置顶。收起专栏，或者切到「按设备」，群聊都留在最上面。
 
-*图中使用虚构的 Bot、群聊和设备名，分组控件由当前版本渲染。首次使用从「未分组」开始。*
+<p align="center">
+  <a href="docs/category.png"><img src="assets/readme/view-category.png" width="366" align="top" alt="按项目分。项目协作组里有项目讨论组和交付检查 Bot，需求梳理和选题会已置顶。"></a>
+  &nbsp;
+  <a href="docs/device.png"><img src="assets/readme/view-device.png" width="366" align="top" alt="按设备找。同样两个入口保持置顶，下方按照 desk、lab、studio 三台电脑排列。"></a>
+</p>
+
+<p align="center"><sub>点击查看侧栏原图。截图使用 Orca 预设头像和示例数据。</sub></p>
 
 ## 快速开始
 
-1. 在仓库的 [Releases](https://github.com/kkfor30/orca-bot-groups-windows/releases) 或本地构建的 `release` 目录里选包。**Windows x64 用户优先选择名称以 `portable-with-node-x64.zip` 结尾的文件**。这是独立版，已包含 Node.js，无需在 Orca 里安装插件。
-2. 将整个 ZIP 解压到自己有写入权限的文件夹。请保留目录结构。预览版的启动器未签名，可按[校验步骤](docs/guide.md#核对下载文件)核对下载文件。
-3. [先用独立资料试用](#用独立资料试用)，或保存任务、从托盘完全退出 Orca，再双击解压目录中的 `OrcaGroups.exe`。**直接双击会使用日常 Orca 资料。**
-4. 等待 Bots 列表出现，点「＋」建立分类。把鼠标移到条目上，点图钉置顶，拖动六点手柄换组。
+先安装 [Orca](https://orca.dev/)。推荐的独立版内含 Node.js，无需另装插件。
 
-每次需要分组时，都从配套入口打开。可为它创建桌面快捷方式。从官方入口直接启动时使用原生列表。扩展不会接管已运行的 Orca。
+1. [下载 Windows x64 独立版](https://github.com/kkfor30/kk-orca-bot-group/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-portable-with-node-x64.zip)，把 ZIP 完整解压到可写目录。[v0.5.0-beta.7 测试版](https://github.com/kkfor30/kk-orca-bot-group/releases/tag/v0.5.0-beta.7) 的启动器未签名，可[下载 SHA-256](https://github.com/kkfor30/kk-orca-bot-group/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-portable-with-node-x64.zip.sha256) 并[核对文件](docs/guide.md#核对下载文件)。
+2. 保存手头的任务，从系统托盘完全退出 Orca。双击 **`OrcaGroups.exe`**，就能在原有的 Bots 列表上方看到「按分类」和「按设备」。默认使用日常资料，也可以[用独立资料试用](#用独立资料试用)。
+3. 点「新建分类」，将鼠标移到 Bot 或群聊上。拖动头像旁的六点手柄换组，点图钉置顶。第一次打开时，已有条目都在「未分组」里。
 
-## 选哪个包
+建议给 `OrcaGroups.exe` 建一个桌面快捷方式。以后从这个入口打开就有分组，直接从官方图标启动则使用原生列表。
 
-| 文件名后缀 | 启动入口 | 适用场景 |
-| --- | --- | --- |
-| `portable-with-node-x64.zip` | `OrcaGroups.exe` | Windows x64，解压即可用 |
-| `portable.zip` | `OrcaGroups.exe` | 已有 Windows Node.js 22 或更高版本 |
-| `plugin-preview-with-node-x64.zip` | `OrcaGroupsPlugin.exe` | Windows x64，需要在 Orca 中开关分组、查看状态 |
-| `plugin-preview.zip` | `OrcaGroupsPlugin.exe` | 需要插件开关，已安装 Node.js 22 或更高版本 |
-| `source.zip` | 自行编译 | 审阅源码、运行测试或参与开发 |
+### 用独立资料试用
 
-插件版需要从配套入口启动，再在同一个 Orca 窗口中进入「设置 → 插件 → 添加插件 → 从文件夹」，选解压目录中的 `plugin` 并启用。插件使用当前用户权限运行。插件和启动器要来自同一版本。仅安装插件无法接入正在运行的客户端。一次只选择一种入口。
+<details>
+<summary>不加载日常账号和会话，先用测试资料体验分组</summary>
 
-## 用独立资料试用
-
-从开始菜单打开 PowerShell，切换到解压目录后运行下面的脚本。它会自动选择包内的启动器。
+从开始菜单打开 PowerShell，进入解压目录，运行下面的命令。
 
 ```powershell
 .\Try-Isolated.ps1
 ```
 
-第一次会在解压目录下创建 `isolated-data`，后续运行脚本会复用这份测试资料。确认测试窗口里没有日常项目和会话，再添加示例 Bot 试用。若看到日常数据，请退出测试窗口并核对启动入口。不要把测试资料连同程序目录一起分享。
-
-脚本单独指定 Orca、Codex 和 Claude 的资料路径。测试实例仍使用本机安装的 Orca 和当前 Windows 用户权限。不要在其中登录工作账号、导入日常凭据或执行官方更新。非默认安装路径及脚本运行说明见[使用指南](docs/guide.md)。
-
-## 整理左栏
-
-- **置顶**　Bot 和群聊共用「已置顶」区，原组不重复显示。按分类查看时可拖动置顶项排序。取消置顶后回到所属分类。
-- **分类**　拖动分类标题改变顺序。管理面板支持搜索、改名、改颜色、批量移动、隐藏与撤销。删除分类时，成员回到「未分组」。
-- **设备**　按 Orca 提供的设备标识归类，切换视图保留自定义分类。设备分组只影响显示，任务和文件留在原设备。
-- **备份**　在「管理分类 → 备份」导出或导入布局。备份包括分类、颜色、条目标识、顺序、置顶、折叠和隐藏状态。请自行保管。不同设备不自动同步。
-
-<details>
-<summary>查看管理分类面板</summary>
-
-![按设备排序的管理面板，行末可置顶和隐藏](docs/manager.png)
+脚本会在解压目录创建并复用 `isolated-data`。确认窗口里没有日常项目和会话，再添加测试 Bot。试用窗口仍共享官方程序和 Windows 用户权限，请勿在其中导入日常凭据或更新客户端。
 
 </details>
 
-## 权限、升级和卸载
+### 其他版本
 
-启动器通过 Windows 匿名管道使用 Chromium 开发者工具协议（CDP），在本次启动的工作台窗口中运行分组脚本。它能读取和操作界面，不新增 TCP 调试监听。停用插件会撤下界面，完全退出 Orca 后管道关闭。
+<details>
+<summary>下载精简包、插件版或源码</summary>
 
-每个窗口加载时检查列表结构和显示结果。遇到无法识别的布局，会暂停分组并保留原界面。官方更新后仍可能需要适配，建议更新前导出备份。启动器和控制器若同时意外结束，Orca 也可能退出。详见[权限与故障恢复](SECURITY.md)。
+| 版本 | Windows x64，内含 Node.js | 已有 Node.js 22+ |
+| --- | --- | --- |
+| 独立版 | [下载 ZIP](https://github.com/kkfor30/kk-orca-bot-group/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-portable-with-node-x64.zip) | [下载精简包](https://github.com/kkfor30/kk-orca-bot-group/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-portable.zip) |
+| 插件版 | [下载 ZIP](https://github.com/kkfor30/kk-orca-bot-group/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-plugin-preview-with-node-x64.zip) | [下载精简包](https://github.com/kkfor30/kk-orca-bot-group/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-plugin-preview.zip) |
 
-卸载时如使用插件版，先停用并移除插件。保存任务并完全退出 Orca，再删除解压目录和自行建立的快捷方式。日常 Orca 资料中的分类和会话会保留。独立试用的 `isolated-data` 随解压目录一起删除，若要保留请先移出。
+**插件版**多了一个开关，可以在 Orca 里停用分组、查看状态。请从 `OrcaGroupsPlugin.exe` 启动，在「设置 → 插件 → 添加插件 → 从文件夹」中选择包内的 `plugin` 目录并启用。只安装插件无法给已打开的窗口添加分组。
 
-[常见问题与升级步骤](docs/guide.md) · [版本记录](CHANGELOG.md) · [参与开发](CONTRIBUTING.md)
+[下载测试版源码](https://github.com/kkfor30/kk-orca-bot-group/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-source.zip) · [构建说明](CONTRIBUTING.md) · [全部版本与校验文件](https://github.com/kkfor30/kk-orca-bot-group/releases)
 
-## 许可和来源
+</details>
 
-基于 [Weilanx 的 orca-bot-groups 指定提交](https://github.com/Azure12355/orca-bot-groups/tree/93fc5b6c49366ed4a9d867d3cc70aff526b2d990) 的 MIT 代码。Windows 启动器和进程通信由本项目实现。保留原作者版权声明。参见 [MIT 许可](LICENSE) 和 [第三方声明](THIRD_PARTY_NOTICES.md)。
+## 整理侧栏
+
+| 想做什么 | 在哪里操作 |
+| --- | --- |
+| 把常用群聊留在顶部 | 悬停后点图钉。置顶项只显示一次，再点一下会回到所属分类。 |
+| 调整顺序 | 切回「按分类」，拖动分类标题或条目旁的手柄。置顶区可以单独排序。 |
+| 找某台电脑上的 Bot | 点「按设备」。切回「按分类」时，手动排好的顺序会保留。 |
+| 只留一个群聊，收起其他 Bot | 在「管理分类」中多选并隐藏。任务和通知会继续，成员可从「已隐藏」恢复。 |
+| 换电脑或重装 | 在「管理分类 → 备份」导出布局，再到新电脑导入。布局保存在本机，不会自动同步。 |
+
+<details>
+<summary>查看「管理分类」面板</summary>
+
+可以按名称或设备搜索，按提醒优先、分类、设备、名称或原生顺序查看。面板里的排序不会打乱左栏。
+
+![按设备排序的管理面板，企鹅代表需求梳理，四张成员头像组成选题会群聊](docs/manager.png)
+
+</details>
+
+## 兼容性与权限
+
+已在 **Windows x64 · Orca 1.4.313** 上测试。每次加载都会检查左栏结构和显示效果。识别失败时暂停分组，保留原生列表。官方升级前建议先导出布局。
+
+启动器通过 Windows 匿名管道使用 Chromium 开发者工具协议（CDP），能读取和操作本次启动的窗口。它不修改官方安装文件，也不新增 TCP 调试监听。停用插件会移除分组界面，完全退出 Orca 后管道才会关闭。若启动器与控制器同时意外结束，Orca 也可能退出。
+
+[使用指南](docs/guide.md) · [看不到分组](docs/guide.md#看不到分组时) · [升级与卸载](docs/guide.md#换机升级和卸载) · [权限与故障恢复](SECURITY.md) · [版本记录](CHANGELOG.md)
+
+## 开源与致谢
+
+基于 Weilanx 的 [orca-bot-groups](https://github.com/Azure12355/orca-bot-groups/tree/93fc5b6c49366ed4a9d867d3cc70aff526b2d990) 开发。本项目实现了 Windows 启动器和进程通信，增加了置顶、设备视图和布局备份。示例头像来自 [Orca 的 Bot 头像库](https://github.com/stablyai/orca/tree/b425117e29095cd3fb13772dc1e19c3e37f32526/src/shared/bot-mascots)。
+
+[MIT 许可](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md) · [参与开发](CONTRIBUTING.md) · [反馈问题](https://github.com/kkfor30/kk-orca-bot-group/issues/new/choose)
