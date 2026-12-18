@@ -3,12 +3,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/kkfor30/kk-orca-bot-group/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-portable-with-node-x64.zip"><strong>下载 Windows x64 测试版</strong></a> &nbsp;·&nbsp; <a href="#快速开始">快速开始</a> &nbsp;·&nbsp; <a href="#其他版本">其他版本</a>
+  <a href="https://github.com/kkfor30/kk-orca-bot-group/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-portable-with-node-x64.zip"><strong>下载 x64 测试版</strong></a> &nbsp;·&nbsp; <a href="#快速开始">快速开始</a> &nbsp;·&nbsp; <a href="#其他版本">其他版本</a>
 </p>
 
 **kk-orca-bot-group** 给 Windows 版 [Orca](https://orca.dev/) 的左栏加上了分组和置顶。
 
-把「选题会」群聊和负责校对、配图的 Bot 放进「每周专栏」。再把「选题会」置顶。收起专栏，或者切到「按设备」，群聊都留在最上面。
+把「选题会」和负责校对、配图的 Bot 放进「每周专栏」，再把群聊置顶。收起专栏或切到「按设备」，群聊都留在最上面。
 
 <p align="center">
   <a href="docs/category.png"><img src="assets/readme/view-category.png" width="366" align="top" alt="按项目分。项目协作组里有项目讨论组和交付检查 Bot，需求梳理和选题会已置顶。"></a>
