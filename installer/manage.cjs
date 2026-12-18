@@ -15,7 +15,7 @@ function unlinkIfPresent(file) {
   try { fs.unlinkSync(file) } catch (err) { if (err.code !== 'ENOENT') throw err }
 }
 function removeEmptyFolders(root) {
-  for (const sub of ['plugin', 'src', 'dist', '']) {
+  for (const sub of ['plugin', 'src', 'dist', 'runtime', '']) {
     try { fs.rmdirSync(path.join(root, sub)) } catch (err) {
       if (!['ENOENT', 'ENOTEMPTY'].includes(err.code)) throw err
     }
@@ -110,7 +110,7 @@ function checkApp(source, orca) {
   if (result.status !== 0) throw Error('启动器自检失败。请确认 Windows 能从 PATH 找到 Node.js 22 或更高版本。')
 }
 
-function manage(action, {dirs, dryRun = false, log = console.log}) {
+function manage(action, {dirs, dryRun = false, log = console.log, zip = null}) {
   const {root, orca} = dirs
   const paths = locations(dirs)
   const app = path.join(root, 'app')
@@ -118,20 +118,23 @@ function manage(action, {dirs, dryRun = false, log = console.log}) {
   const manifest = path.join(root, 'install.json')
   const previous = digest(manifest)
   const state = readState(manifest, paths)
+  const runtime = ['runtime/node.exe', 'runtime/LICENSE']
+  const fullZip = zip && regular(path.join(zip, runtime[0]))
   const ready = regular(orca) && regular(path.join(path.dirname(orca), 'resources', 'app.asar'))
   if (action === 'status') {
     log((ready ? '找到 Orca  ' : '未找到 Orca  ') + orca)
-    log(state ? '已安装 ' + state.version + '  ' + launcher : '尚未通过 npx 安装')
-    if (state && !payload.every(f => regular(path.join(app, f)))) log('文件不完整，请重新运行 install。')
+    log(state ? '已安装 ' + state.version + '  ' + launcher : '尚未设置原图标')
+    const expected = state?.bundled ? [...payload, ...runtime] : payload
+    if (state && !expected.every(f => regular(path.join(app, f)))) log('文件不完整，请重新运行安装程序。')
     planLinks(dirs, paths, state, action, launcher, log)
     return
   }
   const remove = action === 'uninstall'
-  if (remove && !state) return log('未找到 npx 安装记录，无需卸载。')
+  if (remove && !state) return log('没有找到本工具的安装记录，无需卸载。')
   if (action === 'update' && !state) throw Error('尚未安装，请先运行 install。')
   if (!remove && !ready) throw Error('找不到 Windows 版 Orca，请先安装到默认位置或使用仓库里的 ZIP 版。\n' + orca)
   if (!state && fs.existsSync(app)) throw Error('安装目录已有其他文件，已保留。\n' + app)
-  for (const dir of [root, app, ...['dist', 'src', 'plugin'].map(x => path.join(app, x))]) {
+  for (const dir of [root, app, ...['dist', 'src', 'plugin', 'runtime'].map(x => path.join(app, x))]) {
     const stat = fs.lstatSync(dir, {throwIfNoEntry: false})
     if (stat && !stat.isDirectory()) throw Error('目录不可用，已停止操作\n' + dir)
   }
@@ -142,14 +145,16 @@ function manage(action, {dirs, dryRun = false, log = console.log}) {
     log((remove ? change.after ? '还原' : '移除' : change.hash ? '备份并接入' : '新建') + '  ' + change.file)
   }
   if (dryRun) return
+  const filesToManage = (remove ? state.bundled : fullZip) ? [...payload, ...runtime] : payload
+  if (fullZip && !regular(path.join(zip, runtime[1]))) throw Error('请完整解压包含 Node.js 许可文件的 ZIP。')
   fs.mkdirSync(root, {recursive: true})
   const stage = fs.mkdtempSync(path.join(root, 'stage-'))
   const links = {...state?.links}
   const undo = []
   try {
     if (!remove) {
-      buildApp(stage)
-      checkApp(stage, orca)
+      if (!zip) buildApp(stage)
+      checkApp(zip || stage, orca)
       const files = changes.map(({id, file, hash}) => {
         const staged = path.join(stage, id + '.lnk')
         if (hash) fs.copyFileSync(file, staged)
@@ -172,15 +177,16 @@ function manage(action, {dirs, dryRun = false, log = console.log}) {
       undo.push(() => replace(file, before, next))
     }
     // Save original shortcut bytes before committing any change to the shell.
-    if (!remove) apply(manifest, Buffer.from(JSON.stringify({format: 1, version, links})), previous)
+    const bundled = Boolean(fullZip || state?.bundled)
+    if (!remove) apply(manifest, Buffer.from(JSON.stringify({format: 1, version, bundled, links})), previous)
     const applyLinks = () => {
       for (const change of changes) apply(change.file, change.after, change.hash)
     }
     if (remove) applyLinks()
-    for (const name of payload) {
+    for (const name of filesToManage) {
       const file = path.join(app, name)
       if (!remove) fs.mkdirSync(path.dirname(file), {recursive: true})
-      apply(file, remove ? null : fs.readFileSync(path.join(stage, name)), digest(file))
+      apply(file, remove ? null : fs.readFileSync(path.join(zip || stage, name)), digest(file))
     }
     if (remove) apply(manifest, null, previous)
     else applyLinks()
