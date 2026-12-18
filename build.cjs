@@ -12,6 +12,12 @@ const text = [
   read('src/model.js'), read('src/transfer.js'), read('src/compatibility.js'), read('src/renderer.js'), read('src/manager.js'), '})();\n'
 ].join('\n')
 new Script(text, {filename:'sidebar.js'})
-fs.mkdirSync(path.join(__dirname,'dist'),{recursive:true})
-fs.writeFileSync(path.join(__dirname,'dist','sidebar.js'),text)
-console.log('已构建 dist/sidebar.js ' + version)
+function build(root) {
+  fs.mkdirSync(path.join(root,'dist'),{recursive:true})
+  fs.writeFileSync(path.join(root,'dist','sidebar.js'),text)
+}
+if (require.main === module) {
+  build(__dirname)
+  console.log('已构建 dist/sidebar.js ' + version)
+}
+module.exports = build

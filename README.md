@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-portable-with-node-x64.zip"><strong>下载 x64 测试版</strong></a> &nbsp;·&nbsp; <a href="#快速开始">快速开始</a> &nbsp;·&nbsp; <a href="#其他版本">其他版本</a>
+  <a href="#用-npx-一键安装"><strong>npx 一键安装</strong></a> &nbsp;·&nbsp; <a href="https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-portable-with-node-x64.zip">下载 x64 ZIP</a> &nbsp;·&nbsp; <a href="#其他版本">其他版本</a>
 </p>
 
 **kk-orca-bot-sidebar** 给 Windows 版 [Orca](https://orca.dev/) 的左栏加上了分组和置顶。
@@ -30,13 +30,31 @@
 
 ## 快速开始
 
-先安装 [Orca](https://orca.dev/)。推荐的独立版内含 Node.js，无需另装插件。
+**电脑里只需要一个 [官方 Orca](https://orca.dev/)。** 本项目给它加一个侧栏启动器 `OrcaGroups.exe`。启动器会打开你已安装的 `Orca.exe`，再给当前窗口加上分组和置顶。账号、Bot、群聊和历史会话照常使用，官方安装文件保持原样。
 
-1. [下载 Windows x64 独立版](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-portable-with-node-x64.zip)，把 ZIP 完整解压到可写目录。[v0.5.0-beta.7 测试版](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/tag/v0.5.0-beta.7) 的启动器未签名，可[下载 SHA-256](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-portable-with-node-x64.zip.sha256) 并[核对文件](docs/guide.md#核对下载文件)。
-2. 保存手头的任务，从系统托盘完全退出 Orca。双击 **`OrcaGroups.exe`**，就能在原有的 Bots 列表上方看到「按分类」和「按设备」。默认使用日常资料，也可以[用独立资料试用](#用独立资料试用)。
-3. 点「新建分类」，将鼠标移到 Bot 或群聊上。拖动头像旁的六点手柄换组，点图钉置顶。第一次打开时，已有条目都在「未分组」里。
+| 任选一种 | 安装时做什么 | 以后怎么开 |
+| --- | --- | --- |
+| [npx 一键安装](#用-npx-一键安装) | 自动装好启动器，备份并设置可用的 Orca 快捷方式 | 照常点已接入的原图标 |
+| [ZIP 免安装](#下载-zip) | 解压启动器，已有快捷方式保持原样 | 双击 `OrcaGroups.exe` |
 
-建议给 `OrcaGroups.exe` 建一个桌面快捷方式。以后从这个入口打开就有分组，直接从官方图标启动则使用原生列表。
+### 用 npx 一键安装
+
+已装 [Node.js 22+](https://nodejs.org/zh-cn/download) 和 [Git](https://git-scm.com/download/win) 时，打开 PowerShell，运行一行命令。[没装 Git 也可以用 npx](docs/guide.md#命令行安装与卸载)。
+
+```powershell
+npx --yes github:kkfor30/kk-orca-bot-sidebar install
+```
+
+命令从 GitHub 取回源码，在本机生成启动器。无需登录 npm 或安装 Orca 插件。它会检查当前用户的桌面、开始菜单和已固定的任务栏图标，只接入指向官方程序的标准快捷方式，保留自定义入口。
+
+**保存任务，从托盘完全退出 Orca，再点命令提示已接入的图标。** 看到「按分类」和「按设备」就生效了。只需安装一次，日常点图标即可。[预览改动、更新和卸载](docs/guide.md#命令行安装与卸载)
+
+### 下载 ZIP
+
+没有 Node.js，或想保留原来的全部快捷方式，可以直接用自带运行时的独立版。
+
+1. [下载 Windows x64 独立版](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-portable-with-node-x64.zip)，完整解压到可写目录。[测试版](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/tag/v0.5.0-beta.7)启动器未签名，可[下载 SHA-256](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-portable-with-node-x64.zip.sha256) 并[核对文件](docs/guide.md#核对下载文件)。
+2. 保存任务，从托盘完全退出 Orca。双击 **`OrcaGroups.exe`**，以后也从这个入口打开。直接运行官方 `Orca.exe` 会使用原生列表。
 
 ### 用独立资料试用
 

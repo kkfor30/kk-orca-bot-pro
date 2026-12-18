@@ -19,6 +19,18 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: node build.cjs
       - run: node --test
+      - name: Verify npx package and command
+        shell: pwsh
+        run: |
+          $package = (npm.cmd pack --json --ignore-scripts --pack-destination $env:RUNNER_TEMP | ConvertFrom-Json)[0]
+          $files = $package.files.path
+          foreach ($required in @('installer/cli.cjs','installer/build.cjs','installer/Shortcuts.cs','src/StartOrca.cs','src/renderer.js','plugin/session-gate.cjs')) {
+            if ($required -notin $files) { throw "Missing $required" }
+          }
+          $archive = Join-Path $env:RUNNER_TEMP $package.filename
+          Set-Location -LiteralPath $env:RUNNER_TEMP
+          $version = npx.cmd --offline --yes "--package=$archive" kk-orca-bot-sidebar --version
+          if ($LASTEXITCODE -or $version -ne $package.version) { throw 'npx version check failed.' }
       - shell: powershell
         run: ./build-windows.ps1
       - run: node --check dist/sidebar.js

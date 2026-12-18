@@ -69,7 +69,9 @@ if($WithRuntime){
     New-SidebarArchive -Flavor 'plugin-preview' -Files $companion -Runtime $true
 }
 $dev = @('src/renderer.js','src/manager.js','src/manager.css','src/transfer.js','src/model.js','src/StartOrca.cs',
-         'build.cjs','build-windows.ps1','test/model.test.mjs','test/windows.test.mjs','test/transfer.test.mjs',
+         'build.cjs','build-windows.ps1','installer/build.cjs','installer/cli.cjs',
+         'installer/manage.cjs','installer/shortcuts.cjs','installer/Shortcuts.cs','test/installer.test.mjs',
+         'test/model.test.mjs','test/windows.test.mjs','test/transfer.test.mjs',
          'test/session-gate.test.mjs','test/lifecycle.test.mjs','test/compatibility.test.mjs',
          '.github/workflows/ci.yml','.github/PULL_REQUEST_TEMPLATE.md',
          '.github/ISSUE_TEMPLATE/bug_report.md','.github/ISSUE_TEMPLATE/feature_request.md','.gitignore','.gitattributes')

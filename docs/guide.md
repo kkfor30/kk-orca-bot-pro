@@ -1,5 +1,40 @@
 # 使用指南
 
+## 命令行安装与卸载
+
+Windows 版 Orca 安装在默认位置时，可用 Node.js 22+ 和 Git 从 GitHub 直接安装。下面的命令按需选用。PowerShell 如果限制了 `npx.ps1`，可将开头的 `npx` 换成 `npx.cmd`。
+
+```powershell
+# 预览将接入哪些快捷方式，不改动 Orca 或快捷方式
+npx --yes github:kkfor30/kk-orca-bot-sidebar install --dry-run
+
+# 安装，或在官方更新重建快捷方式后重新接入
+npx --yes github:kkfor30/kk-orca-bot-sidebar install
+
+# 查看 npx 安装状态、版本和快捷方式目标
+npx --yes github:kkfor30/kk-orca-bot-sidebar status
+
+# 从仓库默认分支更新启动器和侧栏，保留现有入口
+npx --yes github:kkfor30/kk-orca-bot-sidebar update
+
+# 卸载并恢复仍由本工具管理的入口
+npx --yes github:kkfor30/kk-orca-bot-sidebar uninstall
+```
+
+没装 Git 时，可以让 npx 直接读取 GitHub 的源码压缩包。把最后的 `install` 换成上面的其他命令也可以。
+
+```powershell
+npx --yes https://codeload.github.com/kkfor30/kk-orca-bot-sidebar/tar.gz/refs/heads/main install
+```
+
+安装后保存任务并从托盘完全退出 Orca，再从已接入的入口打开。更新和卸载前请先完全退出。安装器不会结束进程，也不会接入已打开的窗口。
+
+- 只处理当前用户的普通 `Orca.lnk`。缺少桌面或开始菜单快捷方式时会补建。保留自定义目标和带启动参数的快捷方式。没有可用入口时会尝试创建桌面的 `Orca Sidebar.lnk`。
+- 任务栏只处理已经固定的标准快捷方式。Windows 可能缓存固定项。如果仍打开原生列表，可取消固定，再从已接入的桌面快捷方式重新固定。
+- 启动器位于 `%LOCALAPPDATA%\kk-orca-bot-sidebar\app`，日常启动需要系统 PATH 中的 Node.js 22+。`install.json` 保存原快捷方式及校验信息，请保留到卸载完成。更新和卸载会保留你后来修改过的快捷方式。
+- 卸载会移除自动创建且未改动的快捷方式，按原文件还原接管的入口，保留账号、会话、分组布局和使用日志。ZIP 版和其他自定义启动器需单独管理。
+- 安装或更新时，安装器使用 Windows 自带的 .NET Framework 编译器。若电脑缺少该组件、无法访问 GitHub 仓库，或 Orca 使用自定义安装位置，请用 [ZIP 版](../README.md#下载-zip)。
+
 ## 核对下载文件
 
 先确认来源。下载同名 ZIP 和 `.zip.sha256` 到同一目录，打开 PowerShell，将下方的文件名改成实际下载的文件名。
