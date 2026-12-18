@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-portable-with-node-x64.zip"><strong>下载 x64 测试版</strong></a> &nbsp;·&nbsp; <a href="#快速开始">快速开始</a> &nbsp;·&nbsp; <a href="#其他版本">其他版本</a>
+  <a href="#用-npx-一键安装"><strong>npx 一键安装</strong></a> &nbsp;·&nbsp; <a href="https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-portable-with-node-x64.zip">下载 x64 ZIP</a> &nbsp;·&nbsp; <a href="#其他版本">其他版本</a>
 </p>
 
 **kk-orca-bot-sidebar** 给 Windows 版 [Orca](https://orca.dev/) 的左栏加上了分组和置顶。
@@ -30,13 +30,26 @@
 
 ## 快速开始
 
-先安装 [Orca](https://orca.dev/)。推荐的独立版内含 Node.js，无需另装插件。
+先安装 [Windows 版 Orca](https://orca.dev/)。两种方式任选一种，都使用同一份本机布局。
 
-1. [下载 Windows x64 独立版](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-portable-with-node-x64.zip)，把 ZIP 完整解压到可写目录。[v0.5.0-beta.7 测试版](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/tag/v0.5.0-beta.7) 的启动器未签名，可[下载 SHA-256](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-portable-with-node-x64.zip.sha256) 并[核对文件](docs/guide.md#核对下载文件)。
-2. 保存手头的任务，从系统托盘完全退出 Orca。双击 **`OrcaGroups.exe`**，就能在原有的 Bots 列表上方看到「按分类」和「按设备」。默认使用日常资料，也可以[用独立资料试用](#用独立资料试用)。
-3. 点「新建分类」，将鼠标移到 Bot 或群聊上。拖动头像旁的六点手柄换组，点图钉置顶。第一次打开时，已有条目都在「未分组」里。
+### 用 npx 一键安装
 
-建议给 `OrcaGroups.exe` 建一个桌面快捷方式。以后从这个入口打开就有分组，直接从官方图标启动则使用原生列表。
+已装 [Node.js 22+](https://nodejs.org/zh-cn/download) 和 [Git](https://git-scm.com/download/win) 时，打开 PowerShell，运行一行命令。
+
+```powershell
+npx --yes github:kkfor30/kk-orca-bot-sidebar install
+```
+
+安装器从 GitHub 获取源码，在本机生成独立启动器。无需登录 npm 或安装 Orca 插件。它会备份并接入当前用户桌面、开始菜单和已固定任务栏中指向官方程序的标准 Orca 快捷方式，保留其他启动器和带参数的入口。
+
+**保存任务，从托盘完全退出 Orca，再点命令提示已接入的图标。** 看到「按分类」和「按设备」就生效了。只需安装一次，日常点图标即可。[预览改动、更新和卸载](docs/guide.md#命令行安装与卸载)
+
+### 下载 ZIP
+
+没有 Node.js，或想保留原来的全部快捷方式，可以直接用自带运行时的独立版。
+
+1. [下载 Windows x64 独立版](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-portable-with-node-x64.zip)，完整解压到可写目录。[测试版](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/tag/v0.5.0-beta.7)启动器未签名，可[下载 SHA-256](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.7/orca-bot-groups-windows-0.5.0-beta.7-portable-with-node-x64.zip.sha256) 并[核对文件](docs/guide.md#核对下载文件)。
+2. 保存任务，从托盘完全退出 Orca。双击 **`OrcaGroups.exe`**，以后也从这个入口打开。直接运行官方 `Orca.exe` 会使用原生列表。
 
 ### 用独立资料试用
 

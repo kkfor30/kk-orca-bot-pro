@@ -16,6 +16,8 @@ node --test
 
 ## 提交改动
 
+GitHub 的 npx 入口是 `installer/cli.cjs`，项目保留 `private: true`，无需发布到 npm。可用 `node installer/cli.cjs install --dry-run` 预览。安装器测试在临时目录创建空的模拟客户端和真实 Windows 快捷方式，只对临时目录执行安装、升级、卸载和回滚。新增启动器依赖时同步更新 `installer/build.cjs` 与 `build-windows.ps1` 的文件列表。
+
 请从 main 创建工作分支，提交 Pull Request 时附上复现方式和验证结果。分组与排序逻辑位于 `src/model.js`，界面位于 `src/renderer.js` 和 `src/manager.js`，启动与插件控制逻辑在 `src/StartOrca.cs`、`launch.cjs` 和 `plugin/`。修改原生界面识别条件时，同时检查不兼容时是否能恢复原界面。
 
 提交包含界面调整时，请使用测试资料验证新建、折叠、跨组拖动、改名、重开恢复、搜索和不兼容时退回原界面。附上 Windows、Node.js、Orca 版本并说明有无使用其他左栏工具。请勿提供真实会话、设备名、令牌或用户数据目录。

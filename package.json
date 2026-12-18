@@ -11,6 +11,17 @@
   "homepage": "https://github.com/kkfor30/kk-orca-bot-sidebar#readme",
   "bugs": "https://github.com/kkfor30/kk-orca-bot-sidebar/issues",
   "type": "commonjs",
+  "bin": {
+    "kk-orca-bot-sidebar": "installer/cli.cjs"
+  },
+  "files": [
+    "installer/*.cjs",
+    "build.cjs",
+    "launch.cjs",
+    "src/",
+    "plugin/session-gate.cjs",
+    "THIRD_PARTY_NOTICES.md"
+  ],
   "engines": {
     "node": ">=22"
   },

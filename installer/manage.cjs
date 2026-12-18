@@ -1,0 +1,206 @@
+'use strict'
+const fs = require('node:fs')
+const path = require('node:path')
+const {randomUUID, createHash} = require('node:crypto')
+const {spawnSync} = require('node:child_process')
+const shortcuts = require('./shortcuts.cjs')
+
+const {buildApp, payload} = require('./build.cjs')
+const sha = data => createHash('sha256').update(data).digest('hex')
+const same = (a, b) => !!a && path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase()
+const regular = file => fs.lstatSync(file, {throwIfNoEntry: false})?.isFile()
+const digest = file => regular(file) ? sha(fs.readFileSync(file)) : null
+// Some Windows Node.js builds silently leave non-ASCII paths behind with rmSync.
+function unlinkIfPresent(file) {
+  try { fs.unlinkSync(file) } catch (err) { if (err.code !== 'ENOENT') throw err }
+}
+function removeEmptyFolders(root) {
+  for (const sub of ['plugin', 'src', 'dist', '']) {
+    try { fs.rmdirSync(path.join(root, sub)) } catch (err) {
+      if (!['ENOENT', 'ENOTEMPTY'].includes(err.code)) throw err
+    }
+  }
+}
+
+function locations(dirs) {
+  return {
+    desktop: path.join(dirs.desktop, 'Orca.lnk'),
+    start: path.join(dirs.programs, 'Orca.lnk'),
+    folder: path.join(dirs.programs, 'Orca', 'Orca.lnk'),
+    taskbar: path.join(dirs.pins, 'Orca.lnk'),
+    alternate: path.join(dirs.desktop, 'Orca Sidebar.lnk')
+  }
+}
+function readState(file, paths) {
+  if (!fs.existsSync(file)) return null
+  const state = JSON.parse(fs.readFileSync(file, 'utf8'))
+  if (state.format !== 1 || !state.version || !state.links ||
+      Object.entries(state.links).some(([id, entry]) => !Object.hasOwn(paths, id) ||
+        !entry || !/^[a-f0-9]{64}$/.test(entry.hash) ||
+        (entry.original !== null && typeof entry.original !== 'string'))) {
+    throw Error('无法识别安装记录，已保留现有文件。')
+  }
+  return state
+}
+
+function planLinks(dirs, paths, state, action, launcher, log) {
+  const links = state?.links || {}
+  const found = shortcuts.inspect(Object.values(paths).filter(regular))
+  const todo = []
+  for (const [id, file] of Object.entries(paths)) {
+    const saved = links[id]
+    const info = found[file]
+    const hash = digest(file)
+    const ours = saved && saved.hash === hash && same(info?.target, launcher)
+    const standard = same(info?.target, dirs.orca) && !info.args
+    if (action === 'status') {
+      if (saved || info) log((ours ? '已接入' : standard ? '官方入口' : info ? '自定义入口' : '已移除') + '  ' + file)
+      continue
+    }
+    if (action === 'uninstall') {
+      if (ours) todo.push({id, file, hash, after: saved.original === null ? null : Buffer.from(saved.original, 'base64')})
+      else if (same(info?.target, launcher)) throw Error('这个入口仍使用启动器且已被修改，请先另选目标再卸载\n' + file)
+      else if (saved) log('保留外部变更  ' + file)
+      continue
+    }
+    if (ours) continue
+    if (action === 'update') {
+      if (saved) log('保留外部变更  ' + file)
+      continue
+    }
+    // Never replace a shortcut belonging to a different tool or carrying arguments.
+    if (id === 'alternate' || (!standard && fs.existsSync(file))) {
+      if (info) log('保留其他入口  ' + file)
+      continue
+    }
+    if (!standard && (id === 'taskbar' || id === 'folder' || (id === 'start' && fs.existsSync(paths.folder)))) continue
+    todo.push({id, file, hash})
+  }
+  if (action === 'install' && !todo.length && !Object.values(found).some(i => same(i.target, launcher))) {
+    if (fs.existsSync(paths.alternate)) throw Error('现有入口均为自定义快捷方式，已保留。请先移走桌面的 Orca Sidebar.lnk。')
+    todo.push({id: 'alternate', file: paths.alternate, hash: null})
+  }
+  return todo
+}
+
+// Replace one file in its own directory. An absent original must stay absent until commit.
+function replace(file, data, expected) {
+  const temp = file + '.' + randomUUID() + '.tmp'
+  try {
+    if (data !== null) fs.writeFileSync(temp, data, {flag: 'wx'})
+    if (digest(file) !== expected || (!expected && fs.lstatSync(file, {throwIfNoEntry: false}))) {
+      throw Error('文件已被其他程序更改，已停止操作\n' + file)
+    }
+    if (data === null) fs.unlinkSync(file)
+    else if (expected === null) fs.copyFileSync(temp, file, fs.constants.COPYFILE_EXCL)
+    else fs.renameSync(temp, file)
+  } finally {
+    unlinkIfPresent(temp)
+  }
+}
+
+function checkApp(source, orca) {
+  for (const name of payload) {
+    if (!regular(path.join(source, name))) throw Error('安装包缺少 ' + name)
+  }
+  const result = spawnSync(path.join(source, 'OrcaGroups.exe'), ['--check'], {
+    cwd: source, windowsHide: true, timeout: 20000, env: {...process.env, ORCA_GROUPS_EXE: orca}
+  })
+  if (result.error) throw result.error
+  if (result.status !== 0) throw Error('启动器自检失败。请确认 Windows 能从 PATH 找到 Node.js 22 或更高版本。')
+}
+
+function manage(action, {dirs, dryRun = false, log = console.log}) {
+  const {root, orca} = dirs
+  const paths = locations(dirs)
+  const app = path.join(root, 'app')
+  const launcher = path.join(app, 'OrcaGroups.exe')
+  const manifest = path.join(root, 'install.json')
+  const previous = digest(manifest)
+  const state = readState(manifest, paths)
+  const ready = regular(orca) && regular(path.join(path.dirname(orca), 'resources', 'app.asar'))
+  if (action === 'status') {
+    log((ready ? '找到 Orca  ' : '未找到 Orca  ') + orca)
+    log(state ? '已安装 ' + state.version + '  ' + launcher : '尚未通过 npx 安装')
+    if (state && !payload.every(f => regular(path.join(app, f)))) log('文件不完整，请重新运行 install。')
+    planLinks(dirs, paths, state, action, launcher, log)
+    return
+  }
+  const remove = action === 'uninstall'
+  if (remove && !state) return log('未找到 npx 安装记录，无需卸载。')
+  if (action === 'update' && !state) throw Error('尚未安装，请先运行 install。')
+  if (!remove && !ready) throw Error('找不到 Windows 版 Orca，请先安装到默认位置或使用仓库里的 ZIP 版。\n' + orca)
+  if (!state && fs.existsSync(app)) throw Error('安装目录已有其他文件，已保留。\n' + app)
+  for (const dir of [root, app, ...['dist', 'src', 'plugin'].map(x => path.join(app, x))]) {
+    const stat = fs.lstatSync(dir, {throwIfNoEntry: false})
+    if (stat && !stat.isDirectory()) throw Error('目录不可用，已停止操作\n' + dir)
+  }
+  const changes = planLinks(dirs, paths, state, action, launcher, log)
+  const version = remove ? state.version : require('../package.json').version
+  log((dryRun ? '预览  ' : '') + (remove ? '卸载 ' : '安装 ') + version + '  ' + app)
+  for (const change of changes) {
+    log((remove ? change.after ? '还原' : '移除' : change.hash ? '备份并接入' : '新建') + '  ' + change.file)
+  }
+  if (dryRun) return
+  fs.mkdirSync(root, {recursive: true})
+  const stage = fs.mkdtempSync(path.join(root, 'stage-'))
+  const links = {...state?.links}
+  const undo = []
+  try {
+    if (!remove) {
+      buildApp(stage)
+      checkApp(stage, orca)
+      const files = changes.map(({id, file, hash}) => {
+        const staged = path.join(stage, id + '.lnk')
+        if (hash) fs.copyFileSync(file, staged)
+        return {file: staged, target: launcher, icon: orca}
+      })
+      shortcuts.prepare(files)
+      for (const [i, change] of changes.entries()) {
+        change.after = fs.readFileSync(files[i].file)
+        links[change.id] = {
+          original: change.hash ? fs.readFileSync(change.file).toString('base64') : null,
+          hash: sha(change.after)
+        }
+      }
+    }
+    const apply = (file, data, expected) => {
+      const before = expected ? fs.readFileSync(file) : null
+      const next = data === null ? null : sha(data)
+      if (next === expected) return
+      replace(file, data, expected)
+      undo.push(() => replace(file, before, next))
+    }
+    // Save original shortcut bytes before committing any change to the shell.
+    if (!remove) apply(manifest, Buffer.from(JSON.stringify({format: 1, version, links})), previous)
+    const applyLinks = () => {
+      for (const change of changes) apply(change.file, change.after, change.hash)
+    }
+    if (remove) applyLinks()
+    for (const name of payload) {
+      const file = path.join(app, name)
+      if (!remove) fs.mkdirSync(path.dirname(file), {recursive: true})
+      apply(file, remove ? null : fs.readFileSync(path.join(stage, name)), digest(file))
+    }
+    if (remove) apply(manifest, null, previous)
+    else applyLinks()
+  } catch (err) {
+    let incomplete = false
+    for (const rollback of undo.reverse()) {
+      try { rollback() } catch { incomplete = true }
+    }
+    if (incomplete) throw Error('部分文件被占用，未能完整还原。请保留安装目录并检查快捷方式。\n' + err.message)
+    throw err
+  } finally {
+    for (const name of payload) unlinkIfPresent(path.join(stage, name))
+    for (const {id} of changes) unlinkIfPresent(path.join(stage, id + '.lnk'))
+    removeEmptyFolders(stage)
+    removeEmptyFolders(app)
+    try { fs.rmdirSync(root) } catch (err) {
+      if (!['ENOENT', 'ENOTEMPTY'].includes(err.code)) throw err
+    }
+  }
+  if (remove) log('已卸载。保留 Orca、账号和分组布局。')
+  else log('安装完成。保存任务并从托盘完全退出 Orca，再从已接入的快捷方式打开。\n启动器  ' + launcher)
+}
+module.exports = {manage, locations, payload}
