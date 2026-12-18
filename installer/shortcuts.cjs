@@ -8,11 +8,12 @@ function shell(script, data = {}) {
   const command = [
     "$ErrorActionPreference='Stop'",
     '[Console]::InputEncoding=[Console]::OutputEncoding=New-Object Text.UTF8Encoding($false)',
-    '$data=[Console]::In.ReadToEnd() | ConvertFrom-Json',
+    '$bytes=[Convert]::FromBase64String([Console]::In.ReadToEnd())',
+    '$data=[Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json',
     script
   ].join('\n')
   const result = spawnSync(exe, ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', command], {
-    input: JSON.stringify(data), encoding: 'utf8', windowsHide: true, timeout: 20000
+    input: Buffer.from(JSON.stringify(data)).toString('base64'), encoding: 'utf8', windowsHide: true, timeout: 20000
   })
   if (result.error) throw result.error
   if (result.status !== 0) throw Error(result.stderr.trim() || 'Windows 无法处理快捷方式。')
@@ -60,7 +61,8 @@ function prepare(files) {
     'foreach ($f in $data.files) {',
     '  [SidebarShortcuts]::Write($f.file,$f.target,[string]$f.args,$f.icon)',
     '  $saved=[SidebarShortcuts]::Read($f.file)',
-    '  if ($saved[0] -ne $f.target -or $saved[1] -ne [string]$f.args) { throw "Shortcut verification failed" }',
+    '  if ($saved[0] -ne $f.target) { throw ("Shortcut target mismatch. Expected " + $f.target + ", read " + $saved[0]) }',
+    '  if ($saved[1] -ne [string]$f.args) { throw "Shortcut argument mismatch" }',
     '}'
   ], files)
 }

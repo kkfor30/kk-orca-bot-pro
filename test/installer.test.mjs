@@ -9,7 +9,8 @@ const {manage, locations} = require('../installer/manage.cjs')
 const {prepare, inspect} = require('../installer/shortcuts.cjs')
 
 function fixture(t) {
-  const base = path.resolve(os.tmpdir())
+  // Windows may pass a short 8.3 TEMP path. Shell links expand it when reading.
+  const base = fs.realpathSync.native(os.tmpdir())
   const tmp = fs.mkdtempSync(path.join(base, 'orca-installer-'))
   t.after(() => {
     if (path.dirname(tmp) === base && path.basename(tmp).startsWith('orca-installer-')) {
