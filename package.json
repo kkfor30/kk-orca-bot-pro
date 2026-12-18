@@ -1,0 +1,36 @@
+{
+  "name": "orca-bot-groups-windows",
+  "version": "0.5.0-beta.7",
+  "private": true,
+  "description": "在 Windows 版 Orca 左栏为 Bot 和群聊添加置顶、可折叠分类、按设备分组和布局备份。",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kkfor30/orca-bot-groups-windows.git"
+  },
+  "homepage": "https://github.com/kkfor30/orca-bot-groups-windows#readme",
+  "bugs": "https://github.com/kkfor30/orca-bot-groups-windows/issues",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "os": [
+    "win32"
+  ],
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node build.cjs && node --test",
+    "start": ".\\OrcaGroups.exe",
+    "check": ".\\OrcaGroups.exe --check",
+    "package": "powershell.exe -NoProfile -File build-windows.ps1"
+  },
+  "keywords": [
+    "orca",
+    "sidebar",
+    "windows",
+    "bots",
+    "electron",
+    "group-chat"
+  ],
+  "upstream": "https://github.com/Azure12355/orca-bot-groups/tree/93fc5b6c49366ed4a9d867d3cc70aff526b2d990"
+}

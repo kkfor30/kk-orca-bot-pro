@@ -1,0 +1,40 @@
+name: Windows
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    name: Windows / Node ${{ matrix.node }}
+    runs-on: windows-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node build.cjs
+      - run: node --test
+      - shell: powershell
+        run: ./build-windows.ps1
+      - run: node --check dist/sidebar.js
+      - name: Verify archive checksums and source coverage
+        shell: pwsh
+        run: |
+          $zips = @(Get-ChildItem -LiteralPath release -Filter '*.zip')
+          if ($zips.Count -ne 3) { throw 'Expected two application packages and one source archive.' }
+          foreach ($zip in $zips) {
+            $expected = (Get-Content -LiteralPath ($zip.FullName + '.sha256') -Raw).Split(' ')[0]
+            if ((Get-FileHash -LiteralPath $zip.FullName -Algorithm SHA256).Hash -ne $expected) { throw "Bad checksum for $zip" }
+          }
+          $source = $zips | Where-Object Name -Like '*-source.zip'
+          $archive = [IO.Compression.ZipFile]::OpenRead($source.FullName)
+          try {
+            $files = $archive.Entries | ForEach-Object { ($_.FullName -split '/', 2)[1] }
+            $delta = Compare-Object (git ls-files) $files -CaseSensitive
+            if ($delta) { $delta | Format-Table; throw 'Source archive differs from tracked files.' }
+          } finally { $archive.Dispose() }
