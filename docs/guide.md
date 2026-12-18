@@ -21,6 +21,12 @@ npx --yes github:kkfor30/kk-orca-bot-sidebar update
 npx --yes github:kkfor30/kk-orca-bot-sidebar uninstall
 ```
 
+没装 Git 时，可以让 npx 直接读取 GitHub 的源码压缩包。把最后的 `install` 换成上面的其他命令也可以。
+
+```powershell
+npx --yes https://codeload.github.com/kkfor30/kk-orca-bot-sidebar/tar.gz/refs/heads/main install
+```
+
 安装后保存任务并从托盘完全退出 Orca，再从已接入的入口打开。更新和卸载前请先完全退出。安装器不会结束进程，也不会接入已打开的窗口。
 
 - 只处理当前用户的普通 `Orca.lnk`。缺少桌面或开始菜单快捷方式时会补建。保留自定义目标和带启动参数的快捷方式。没有可用入口时会尝试创建桌面的 `Orca Sidebar.lnk`。

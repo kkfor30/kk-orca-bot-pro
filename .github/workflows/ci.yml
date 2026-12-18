@@ -24,7 +24,7 @@ jobs:
         run: |
           $package = (npm.cmd pack --json --ignore-scripts --pack-destination $env:RUNNER_TEMP | ConvertFrom-Json)[0]
           $files = $package.files.path
-          foreach ($required in @('installer/cli.cjs','installer/build.cjs','src/StartOrca.cs','src/renderer.js','plugin/session-gate.cjs')) {
+          foreach ($required in @('installer/cli.cjs','installer/build.cjs','installer/Shortcuts.cs','src/StartOrca.cs','src/renderer.js','plugin/session-gate.cjs')) {
             if ($required -notin $files) { throw "Missing $required" }
           }
           $archive = Join-Path $env:RUNNER_TEMP $package.filename

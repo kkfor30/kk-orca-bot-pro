@@ -35,35 +35,34 @@ function userFolders() {
   }
 }
 
+function links(script, files) {
+  return shell('Add-Type -LiteralPath $data.source\n' + script.join('\n'), {
+    files, source: path.join(__dirname, 'Shortcuts.cs')
+  })
+}
+
 function inspect(files) {
   if (!files.length) return {}
-  return shell([
-    '$ws=New-Object -ComObject WScript.Shell',
+  return links([
     '$result=@{}',
     'foreach ($f in $data.files) {',
-    '  $link=$ws.CreateShortcut($f)',
-    '  $result[$f]=@{target=$link.TargetPath; args=$link.Arguments}',
+    '  $link=[SidebarShortcuts]::Read($f)',
+    '  $result[$f]=@{target=$link[0]; args=$link[1]}',
     '}',
     '$result | ConvertTo-Json -Depth 3 -Compress'
-  ].join('\n'), {files})
+  ], files)
 }
 
 // Write staged copies only. Node commits the shortcuts after saving the originals.
 function prepare(files) {
   if (!files.length) return
-  shell([
-    '$ws=New-Object -ComObject WScript.Shell',
+  links([
     'foreach ($f in $data.files) {',
-    '  $link=$ws.CreateShortcut($f.file)',
-    '  $link.TargetPath=$f.target',
-    '  $link.Arguments=[string]$f.args',
-    '  $link.WorkingDirectory=[IO.Path]::GetDirectoryName($f.target)',
-    '  $link.IconLocation=$f.icon+ ",0"',
-    '  $link.Save()',
-    '  $saved=$ws.CreateShortcut($f.file)',
-    '  if ($saved.TargetPath -ne $f.target -or $saved.Arguments -ne [string]$f.args) { throw "Shortcut verification failed" }',
+    '  [SidebarShortcuts]::Write($f.file,$f.target,[string]$f.args,$f.icon)',
+    '  $saved=[SidebarShortcuts]::Read($f.file)',
+    '  if ($saved[0] -ne $f.target -or $saved[1] -ne [string]$f.args) { throw "Shortcut verification failed" }',
     '}'
-  ].join('\n'), {files})
+  ], files)
 }
 
 module.exports = {userFolders, inspect, prepare}

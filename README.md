@@ -34,7 +34,7 @@
 
 ### 用 npx 一键安装
 
-已装 [Node.js 22+](https://nodejs.org/zh-cn/download) 和 [Git](https://git-scm.com/download/win) 时，打开 PowerShell，运行一行命令。
+已装 [Node.js 22+](https://nodejs.org/zh-cn/download) 和 [Git](https://git-scm.com/download/win) 时，打开 PowerShell，运行一行命令。[没装 Git 也可以用 npx](docs/guide.md#命令行安装与卸载)。
 
 ```powershell
 npx --yes github:kkfor30/kk-orca-bot-sidebar install

@@ -16,6 +16,7 @@
   },
   "files": [
     "installer/*.cjs",
+    "installer/Shortcuts.cs",
     "build.cjs",
     "launch.cjs",
     "src/",

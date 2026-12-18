@@ -70,7 +70,7 @@ if($WithRuntime){
 }
 $dev = @('src/renderer.js','src/manager.js','src/manager.css','src/transfer.js','src/model.js','src/StartOrca.cs',
          'build.cjs','build-windows.ps1','installer/build.cjs','installer/cli.cjs',
-         'installer/manage.cjs','installer/shortcuts.cjs','test/installer.test.mjs',
+         'installer/manage.cjs','installer/shortcuts.cjs','installer/Shortcuts.cs','test/installer.test.mjs',
          'test/model.test.mjs','test/windows.test.mjs','test/transfer.test.mjs',
          'test/session-gate.test.mjs','test/lifecycle.test.mjs','test/compatibility.test.mjs',
          '.github/workflows/ci.yml','.github/PULL_REQUEST_TEMPLATE.md',
