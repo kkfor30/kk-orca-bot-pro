@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="496" viewBox="0 0 1200 496" role="img" aria-labelledby="title desc">
-  <title id="title">kk-orca-bot-group · 常用的置顶，其余的分组。</title>
+  <title id="title">kk-orca-bot-sidebar · 常用的置顶，其余的分组。</title>
   <desc id="desc">Windows 版 Orca 侧栏示意图。需求梳理是 Bot，选题会是群聊，两个都放在已置顶区。项目协作、每周专栏和阅读与笔记各自折叠。</desc>
   <defs>
     <!-- Orca Bot mascots, Copyright (c) 2026 Lovecast Inc. MIT license in THIRD_PARTY_NOTICES.md and LICENSE. -->
@@ -43,7 +43,7 @@
     </g>
 
     <g font-family="Inter, 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', Arial, sans-serif" fill="#132641">
-      <text x="181" y="99" font-weight="700" font-size="36" letter-spacing="-.9">kk-orca-bot-group</text>
+      <text x="181" y="99" font-weight="700" font-size="36" letter-spacing="-.9">kk-orca-bot-sidebar</text>
       <path d="M69 342Q234 324 447 330l-10 15q-182-3-366 11z" fill="#ffda65"/>
       <g font-weight="800" font-size="79" letter-spacing="-3.2">
         <text x="58" y="231">常用的置顶，</text>

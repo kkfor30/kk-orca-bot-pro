@@ -1,15 +1,15 @@
 {
-  "name": "kk-orca-bot-group",
+  "name": "kk-orca-bot-sidebar",
   "version": "0.5.0-beta.7",
   "private": true,
-  "description": "在 Windows 版 Orca 里，把常用的 Bot 和群聊一起置顶，其余的按项目分、按设备找。",
+  "description": "在 Windows 版 Orca 的侧栏里，把常用的 Bot 和群聊一起置顶，其余按项目分、按设备找。",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kkfor30/kk-orca-bot-group.git"
+    "url": "git+https://github.com/kkfor30/kk-orca-bot-sidebar.git"
   },
-  "homepage": "https://github.com/kkfor30/kk-orca-bot-group#readme",
-  "bugs": "https://github.com/kkfor30/kk-orca-bot-group/issues",
+  "homepage": "https://github.com/kkfor30/kk-orca-bot-sidebar#readme",
+  "bugs": "https://github.com/kkfor30/kk-orca-bot-sidebar/issues",
   "type": "commonjs",
   "engines": {
     "node": ">=22"
