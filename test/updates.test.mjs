@@ -42,6 +42,8 @@ test('只给测试版推送 beta，按数字排序，忽略草稿、其他来源
   assert.equal(candidate(list,next),null)
   assert.equal(candidate([a,release('0.5.0')],beta).version,'0.5.0')
   assert.equal(candidate([{...release('0.6.0'),prerelease:true}],'0.5.0'),null)
+  assert.equal(candidate([a,release('1.0.0-beta.1')],next).version,'1.0.0-beta.1')
+  assert.equal(candidate([release('1.0.0'),release('1.0.0-beta.2')],'1.0.0-beta.1').version,'1.0.0')
 })
 test('自动检查只取清单，点击一次才下载，重入和版本不符无效，失败后可以手动重试',async t=>{
   const root=rootOf(t), bytes=artifact(root,next)

@@ -465,7 +465,8 @@ function openManager(focusKey) {
     const field=el('input',{class:'obg-edit-field',type:'text',value:group?.name||'',maxlength:'40','aria-label':'分类名称',placeholder:'分类名称'})
     const save=iconButton('保存分类','check',accept,'obg-save')
     const cancel=iconButton('取消','clear',endEdit)
-    const node=div('obg-edit',field,save,cancel)
+    let color=group?.color||M.addGroup(cfg,'x').groups.at(-1).color
+    const node=div('obg-edit',field,save,cancel,colorChoices(color,value=>{color=value},true))
     editor={id:group?.id??null,node,field,accept}
     renderNav()
     field.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing && e.keyCode!==229){e.preventDefault();accept()}})
@@ -478,10 +479,10 @@ function openManager(focusKey) {
       if(!name){field.setCustomValidity('请输入分类名称');field.reportValidity();return}
       if(cfg.groups.some(g=>g.id!==group?.id && g.name===name)){field.setCustomValidity('已有同名分类');field.reportValidity();return}
       if(group){
-        if(name===group.name)return endEdit()
-        commit(M.renameGroup(cfg,group.id,name),'已修改分类名称',true)
+        if(name===group.name && color===group.color)return endEdit()
+        commit(M.setColor(M.renameGroup(cfg,group.id,name),group.id,color),name===group.name?'已更新分类颜色':'已修改分类名称',true)
       }else{
-        let next=M.addGroup(cfg,name)
+        let next=M.addGroup(cfg,name,null,color)
         const id=next.groups.at(-1).id
         if(selected.size) {
           next=moveItems(next,[...selected],id)
@@ -520,12 +521,7 @@ function openManager(focusKey) {
     }
     const i=cfg.groups.findIndex(a=>a.id===g.id)
     item('重命名','edit',()=>editName(g))
-    if(g.color && M.setColor){
-      const color=el('input',{type:'color',value:g.color,'aria-label':'分类颜色',class:'obg-color'})
-      const colorLine=el('label',{class:'obg-color-line'},[categoryMark(g),label('分类颜色'),color])
-      color.onchange=()=>commit(M.setColor(cfg,g.id,color.value),'已更新分类颜色',true)
-      menu.append(colorLine)
-    }
+    menu.append(colorChoices(g.color,color=>commit(M.setColor(cfg,g.id,color),'已更新分类颜色',true),true))
     item('上移','up',()=>submitCategoryOrder(g.id,i-1,true),i===0)
     item('下移','lower',()=>submitCategoryOrder(g.id,i+1,true),i===cfg.groups.length-1)
     item('删除分类','trash',()=>{

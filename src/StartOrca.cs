@@ -11,7 +11,7 @@ using System.Collections.Generic;
 
 [assembly: AssemblyTitle("Orca Bot Groups for Windows")]
 [assembly: AssemblyDescription("Windows community sidebar launcher")]
-[assembly: AssemblyVersion("0.5.0.10")]
+[assembly: AssemblyVersion("1.0.0.1")]
 
 internal static class StartOrca {
 #if PLUGIN

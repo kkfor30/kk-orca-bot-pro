@@ -34,3 +34,12 @@ test('颜色设置可持久化，空分类可以保留', () => {
   assert.equal(g.bots.length,0)
   assert.deepEqual(M.setColor(cfg,'g-design','invalid'),cfg)
 })
+
+test('新建分类可指定颜色，未选或无效时按顺序分配', () => {
+  let cfg=M.addGroup(M.emptyConfig(),'🎬 视频','g-1','#12ab34')
+  cfg=M.addGroup(cfg,'写作','g-2')
+  cfg=M.addGroup(cfg,'归档','g-3','red')
+  cfg=M.normalizeConfig(JSON.parse(JSON.stringify(cfg)))
+  assert.deepEqual(cfg.groups.map(g=>g.color),['#12ab34',M.PALETTE[1],M.PALETTE[2]])
+  assert.equal(cfg.groups[0].name,'🎬 视频')
+})
