@@ -6,7 +6,7 @@ const {version} = require('../package.json')
 const [action, ...options] = process.argv.slice(2)
 const help = [
   'kk-orca-bot-sidebar ' + version + ' · Windows · Node.js 22+',
-  'npx --yes github:kkfor30/kk-orca-bot-sidebar <命令> [--dry-run]',
+  'npx.cmd --yes github:kkfor30/kk-orca-bot-sidebar <命令> [--dry-run]',
   '  install     安装并备份当前用户的 Orca 快捷方式',
   '  update      更新分组组件，保留自定义入口',
   '  status      查看版本、安装位置与快捷方式',

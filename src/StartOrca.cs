@@ -11,7 +11,7 @@ using System.Collections.Generic;
 
 [assembly: AssemblyTitle("Orca Bot Groups for Windows")]
 [assembly: AssemblyDescription("Windows community sidebar launcher")]
-[assembly: AssemblyVersion("0.5.0.9")]
+[assembly: AssemblyVersion("0.5.0.10")]
 
 internal static class StartOrca {
 #if PLUGIN
@@ -33,7 +33,8 @@ internal static class StartOrca {
   }
 
   static string FindNode() {
-    string packaged = Path.Combine(UpdatedCopy ? Parent.Parent.FullName : Folder,"runtime","node.exe");
+    var home = UpdatedCopy ? Parent.Parent : new DirectoryInfo(Folder);
+    string packaged = Path.Combine(home.FullName,"runtime","node.exe");
     if (File.Exists(packaged)) return packaged;
     foreach (string part in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';')) {
       try {
@@ -43,6 +44,11 @@ internal static class StartOrca {
         if (File.Exists(file) && FileVersionInfo.GetVersionInfo(file).FileMajorPart >= 22) return file;
       } catch (ArgumentException) {} catch (IOException) {} catch (UnauthorizedAccessException) {}
     }
+    // Tools such as fnm add Node.js to their own terminals only. The install record names the one it ran on.
+    try {
+      string saved = ReadState(Path.Combine(home.Parent.FullName,"install.json"))["node"] as string;
+      if (Path.IsPathRooted(saved) && File.Exists(saved) && FileVersionInfo.GetVersionInfo(saved).FileMajorPart >= 22) return saved;
+    } catch (Exception) {} // Portable folder, or a record from an older version.
     return null;
   }
 
@@ -50,24 +56,31 @@ internal static class StartOrca {
   [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr window, int command);
   [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
 
+  enum Desktop { Closed, Hidden, Open }
   // Only the app recorded in this profile may be focused. Never pick the first Orca.exe.
-  static bool Running(string exe, bool hasLauncher, out string message) {
-    message=null;
+  static Desktop FindDesktop(string exe) {
     try {
       var state=ReadState("orca-runtime.json");
       using (var app=Process.GetProcessById(Convert.ToInt32(state["pid"]))) {
-        if (app.HasExited || !String.Equals(app.MainModule.FileName,exe,StringComparison.OrdinalIgnoreCase)) return false;
-        var window=app.MainWindowHandle;
-        if (window!=IntPtr.Zero) {
-          if (IsIconic(window)) ShowWindowAsync(window,9);
-          SetForegroundWindow(window);
+        if (app.HasExited || !String.Equals(app.MainModule.FileName,exe,StringComparison.OrdinalIgnoreCase)) return Desktop.Closed;
+        // There is no window while Orca starts, quits or sits in the tray. Give the first two a moment.
+        for (int i=0;;i++) {
+          var window=app.MainWindowHandle;
+          if (window!=IntPtr.Zero) {
+            if (IsIconic(window)) ShowWindowAsync(window,9);
+            SetForegroundWindow(window);
+            return Desktop.Open;
+          }
+          if (i==10) return Desktop.Hidden;
+          if (app.WaitForExit(100)) return Desktop.Closed;
+          app.Refresh();
         }
-        if (window==IntPtr.Zero || !hasLauncher)
-          message=(window==IntPtr.Zero ? "Orca 已在后台运行，请先从系统托盘打开。" : "")+
-            (!hasLauncher ? "已打开的窗口无法补接分组。如果还没显示分组，请先保存工作并完全退出 Orca，再用此入口打开。" : "");
-        return true;
       }
-    } catch (Exception) { return false; }
+    } catch (Exception) { return Desktop.Closed; }
+  }
+  static bool Acquire(Mutex mutex) {
+    try { return mutex.WaitOne(1500); }
+    catch(AbandonedMutexException) { return true; }
   }
 
   [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError=true)]
@@ -269,12 +282,13 @@ internal static class StartOrca {
     } catch (Exception) { return false; } // Not yet written or still being replaced.
   }
   static void RunController(Process desktop, string exe, string node,
-        AnonymousPipeServerStream fromDesktop, AnonymousPipeServerStream toDesktop) {
+        AnonymousPipeServerStream fromDesktop, AnonymousPipeServerStream toDesktop, Action onOwned) {
     // Windows can still be handing off the previous instance's profile.
     // Keep both pipe ends alive while the newly started desktop registers.
     for (int i=0; i<80 && !OwnProfile(desktop.Id); i++) {
-      if (desktop.WaitForExit(100)) return;
+      if (desktop.WaitForExit(100)) return; // Handed over to the running instance, or failed to start.
     }
+    onOwned();
     for (int attempt=1; attempt<=2 && !desktop.HasExited; attempt++) {
       int ready=0;
       string reason;
@@ -302,7 +316,19 @@ internal static class StartOrca {
       Record("已核对本次 Orca 进程，重试一次分组初始化。");
     }
   }
-  static bool Launch(string exe, string node) {
+  static ProcessStartInfo DesktopInfo(string exe, string args) {
+    if (!String.IsNullOrEmpty(Environment.GetEnvironmentVariable("ORCA_USER_DATA_PATH")))
+      args += " --user-data-dir=\""+Path.GetFullPath(Profile).TrimEnd('\\')+"\"";
+    var info=new ProcessStartInfo(exe,args) {
+      UseShellExecute=false, CreateNoWindow=true, WorkingDirectory=Path.GetDirectoryName(exe)
+    };
+    CleanEnvironment(info);
+    return info;
+  }
+  // Orca exits with this code after asking the running instance to show its window.
+  const int HandedOver=3;
+  enum Session { Ended, HandedOver, Restart }
+  static Session Launch(string exe, string node, Action onOwned) {
     string bundle=Path.Combine(Path.GetDirectoryName(exe),@"resources\app.asar");
     var original=File.GetLastWriteTimeUtc(bundle);
     // The desktop gets only the client ends. The launcher keeps both server ends while
@@ -311,18 +337,12 @@ internal static class StartOrca {
     using (var fromDesktop=new AnonymousPipeServerStream(PipeDirection.In, HandleInheritability.Inheritable)) {
       string args="--remote-debugging-pipe --remote-debugging-io-pipes="+
         toDesktop.GetClientHandleAsString()+","+fromDesktop.GetClientHandleAsString();
-      if (!String.IsNullOrEmpty(Environment.GetEnvironmentVariable("ORCA_USER_DATA_PATH")))
-        args += " --user-data-dir=\""+Path.GetFullPath(Profile).TrimEnd('\\')+"\"";
-      var hostInfo=new ProcessStartInfo(exe,args) {
-        UseShellExecute=false, CreateNoWindow=true, WorkingDirectory=Path.GetDirectoryName(exe)
-      };
-      CleanEnvironment(hostInfo);
-      using (var desktop=Process.Start(hostInfo)) {
+      using (var desktop=Process.Start(DesktopInfo(exe,args))) {
         long started=Millis(desktop.StartTime);
         toDesktop.DisposeLocalCopyOfClientHandle();
         fromDesktop.DisposeLocalCopyOfClientHandle();
         Record("分组启动器 "+Assembly.GetExecutingAssembly().GetName().Version+"，等待本次 Orca 登记。");
-        RunController(desktop,exe,node,fromDesktop,toDesktop);
+        RunController(desktop,exe,node,fromDesktop,toDesktop,onOwned);
         if (!desktop.WaitForExit(1200)) {
           Record("分组控制器已断开，保持 Orca 运行。保存任务后可重启恢复分组。");
           ThreadPool.QueueUserWorkItem(delegate {
@@ -330,21 +350,22 @@ internal static class StartOrca {
           });
           desktop.WaitForExit();
         }
+        if (desktop.ExitCode==HandedOver) return Session.HandedOver;
         long exited=Millis(desktop.ExitTime);
         // Read failures may resolve within the handoff period. Never treat
         // an unreadable file as a restart request, even on the last check.
         for(int i=0;i<=20;i++){
           if(i>0) Thread.Sleep(500);
           var check=RequestedRestart(desktop.Id,started,exited);
-          if(check==RestartCheck.No) return false;
+          if(check==RestartCheck.No) return Session.Ended;
           if(check==RestartCheck.Pending && i==20){
             Record("重启记录持续不可读，未重新启动。请手动从配套入口打开。");
-            return false;
+            return Session.Ended;
           }
         }
-        if (File.GetLastWriteTimeUtc(bundle)!=original) return false;
+        if (File.GetLastWriteTimeUtc(bundle)!=original) return Session.Ended;
         Record("Orca 请求重启，但资料仍指向已结束的实例。尝试重新打开一次。");
-        return true;
+        return Session.Restart;
       }
     }
   }
@@ -468,25 +489,40 @@ internal static class StartOrca {
       using (var sha=System.Security.Cryptography.SHA256.Create()) {
         string scope=BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(
           Path.GetFullPath(Profile).TrimEnd('\\').ToUpperInvariant()))).Replace("-","").Substring(0,24);
-        bool owner;
-        string message;
+        bool owner, restarted=false;
+        string message=null;
         using (var mutex=new Mutex(true,@"Local\OrcaBotGroups."+scope,out owner)) {
           try {
-            bool alreadyOpen=Running(exe,!owner,out message);
-            if (!alreadyOpen && !owner) {
-              // A previous controller can still be finishing its last poll.
-              try { owner=mutex.WaitOne(1500); }
-              catch(AbandonedMutexException) { owner=true; }
-              alreadyOpen=Running(exe,!owner,out message);
-            }
-            if (!alreadyOpen) {
-              if(!owner) message="Orca 正在启动或上次会话仍在退出。约 10 秒后若仍没有窗口，请再打开一次分组入口。";
-              else {
-                try { File.WriteAllText(Path.Combine(Folder,"last-start.log"),""); } catch(IOException) {} catch(UnauthorizedAccessException) {}
-                while(Launch(exe,node)) {
-                  if (Running(exe,true,out message)) break;
-                }
+            // A desktop without a window may be in the tray, starting or about to exit, and it removes
+            // its record early on exit. Launching settles it: the running instance shows its window,
+            // or the new process takes over. Every launch carries the pipes, so whichever process
+            // ends up as the desktop can show groups.
+            for (int waits=0, asks=0;;) {
+              var desktop=FindDesktop(exe);
+              if (desktop==Desktop.Open) {
+                if (owner && !restarted)
+                  message="已打开的窗口无法补接分组。如果还没显示分组，请先保存工作并完全退出 Orca，再用此入口打开。";
+                break;
               }
+              if (desktop==Desktop.Closed && !owner) {
+                // Another launcher is starting Orca or waiting for it to exit.
+                owner=Acquire(mutex);
+                if (owner || ++waits<7) continue;
+                message="Orca 正在启动或上次会话仍在退出。稍后若仍没有窗口，请再打开一次分组入口。";
+                break;
+              }
+              if (asks++==4) {
+                message="Orca 已在运行或仍在退出。如果没有看到窗口，请从系统托盘打开，或稍后再试。";
+                break;
+              }
+              if (owner && !restarted) {
+                try { File.WriteAllText(Path.Combine(Folder,"last-start.log"),""); } catch(IOException) {} catch(UnauthorizedAccessException) {}
+              }
+              bool ours=false;
+              var session=Launch(exe,node,delegate { ours=true; if(!owner) owner=Acquire(mutex); });
+              if (session==Session.Restart) { restarted=true; asks=0; }
+              else if (ours || session==Session.Ended) break;
+              else if (desktop==Desktop.Closed) Thread.Sleep(1000);
             }
           } finally { if(owner) mutex.ReleaseMutex(); }
         }

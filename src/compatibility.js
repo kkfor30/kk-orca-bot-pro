@@ -12,8 +12,11 @@ function inspectSidebar(doc, owned) {
   // The pane can be folded, have no bots yet, or be between two React mounts.
   if (!lists.length) return {state:'waiting'}
   if (lists.length !== 1 || !lists[0].closest('[data-bot-sidebar-list-slot]')) return {state:'incompatible'}
-  const list = lists[0], body = list.firstElementChild
-  if (!body) return {state:'waiting'}
+  // Bot share requests can sit above the rows. With no bots yet, a "new bot" button or a
+  // welcome card takes their place.
+  const list = lists[0], body = Array.from(list.children).find(node => node === owned ||
+    Array.from(node.children).some(row => row.hasAttribute('data-index')))
+  if (!body) return {state:list.querySelectorAll('[data-bot-sidebar-entry]').length ? 'incompatible' : 'waiting'}
   if (body !== owned && body.hasAttribute('data-obg-c')) return {state:'occupied'}
   if (doc.defaultView?.CSS && !doc.defaultView.CSS.supports('selector(:has(> div))')) return {state:'incompatible'}
   const keys = new Set(), indices = new Set()

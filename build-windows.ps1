@@ -49,7 +49,9 @@ function New-SidebarArchive([string]$Flavor, [string[]]$Files, [bool]$Runtime=$f
             }
         } finally { $zip.Dispose() }
     } finally { $stream.Dispose() }
-    $hash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    # npm started from PowerShell 7 passes on its module path, which hides Get-FileHash here.
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $hash = [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($zipPath))).Replace('-','').ToLowerInvariant()
     [IO.File]::WriteAllText("$zipPath.sha256", "$hash  $base.zip" + [Environment]::NewLine, [Text.Encoding]::ASCII)
     Write-Output "$base.zip  $hash"
 }
@@ -71,7 +73,7 @@ if($WithRuntime){
     New-SidebarArchive -Flavor 'plugin-preview' -Files $companion -Runtime $true
 }
 $dev = @('src/renderer.js','src/manager.js','src/manager.css','src/transfer.js','src/model.js','src/StartOrca.cs',
-         'build.cjs','build-windows.ps1','installer/cli.cjs','test/installer.test.mjs',
+         'build.cjs','build-windows.ps1','installer/cli.cjs','test/installer.test.mjs','test/launcher.test.mjs',
          'test/model.test.mjs','test/windows.test.mjs','test/transfer.test.mjs','test/updates.test.mjs',
          'test/session-gate.test.mjs','test/lifecycle.test.mjs','test/compatibility.test.mjs',
          '.github/workflows/ci.yml','.github/PULL_REQUEST_TEMPLATE.md',

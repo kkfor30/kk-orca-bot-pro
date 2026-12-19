@@ -1,6 +1,6 @@
 # 参与开发
 
-使用 Windows、Node.js 22 或更新版本和本机的 .NET Framework C# 编译器。依次运行 `node build.cjs`、`node --test` 和 `.\build-windows.ps1`。不需要下载 npm 依赖。
+使用 Windows、Node.js 22 或更新版本和本机的 .NET Framework C# 编译器。按下方命令构建和测试。不需要下载 npm 依赖。
 
 发布时将同一次构建的 `kk-orca-bot-sidebar-<版本>-update.json.gz` 及其 `.sha256` 与 ZIP 一起上传到 GitHub Release，标签使用 `v<版本>`。没有可校验的专用更新包时，旧客户端不会提示。更新包格式 1 的文件清单在 `src/updates.cjs`，由独立版、npx 和更新构建共用。修改清单时要考虑初装启动器的兼容性。
 
@@ -9,12 +9,12 @@
 ```powershell
 node build.cjs
 node --test
-.\build-windows.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-windows.ps1
 ```
 
-构建产物写入 `release`。在已有 Orca 的 Windows 上，可以用 `.\OrcaGroups.exe --check` 及 `.\OrcaGroupsPlugin.exe --check` 做依赖和匿名管道自检，使用 `Start-Process -Wait -PassThru` 检查退出码是否为 0。自检不启动 Orca。真实试用请运行 `.\Try-Isolated.ps1`，若要验证插件开关可加 `-Plugin`。请勿直接运行 `launch.cjs`。
+构建产物写入 `release`。在已有 Orca 的 Windows 上，可以用 `.\OrcaGroups.exe --check` 及 `.\OrcaGroupsPlugin.exe --check` 做依赖和匿名管道自检，使用 `Start-Process -Wait -PassThru` 检查退出码是否为 0。自检不启动 Orca。真实试用请运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Try-Isolated.ps1`，若要验证插件开关可加 `-Plugin`。请勿直接运行 `launch.cjs`。
 
-需要附带运行时时，用来自 Node.js 官方 Windows 发行包且经过校验的 `node.exe` 和同目录 `LICENSE`，将其目录放在本次 PowerShell 进程 PATH 的最前面，运行 `.\build-windows.ps1 -WithRuntime`。脚本会按该运行时架构命名压缩包，并为每个包生成 SHA-256 校验文件。
+需要附带运行时时，用来自 Node.js 官方 Windows 发行包且经过校验的 `node.exe` 和同目录 `LICENSE`，将其目录放在本次 PowerShell 进程 PATH 的最前面，给上面的构建命令加 `-WithRuntime`。脚本会按该运行时架构命名压缩包，并为每个包生成 SHA-256 校验文件。
 
 ## 提交改动
 
