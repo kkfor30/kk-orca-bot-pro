@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import {spawnSync} from 'node:child_process'
 import {createRequire} from 'node:module'
 const require = createRequire(import.meta.url)
 const {manage, locations} = require('../installer/manage.cjs')
@@ -57,6 +58,8 @@ test('真实 Windows 快捷方式只在临时目录内接入，重复安装和�
   assert.ok(fs.existsSync(path.join(dirs.root, 'app', 'dist', 'sidebar.js')))
   const userFile = path.join(dirs.root, 'app', 'notes.txt')
   fs.writeFileSync(userFile, '保留')
+  // The launcher writes this log on its first real start. Uninstall keeps it.
+  fs.writeFileSync(path.join(dirs.root, 'app', 'last-start.log'), '日志')
   run('uninstall')
   assert.deepEqual(fs.readFileSync(paths.desktop), desktop)
   assert.deepEqual(fs.readFileSync(paths.taskbar), taskbar)
@@ -64,6 +67,57 @@ test('真实 Windows 快捷方式只在临时目录内接入，重复安装和�
   assert.equal(fs.existsSync(launcher), false)
   assert.equal(fs.readFileSync(userFile, 'utf8'), '保留')
   assert.match(run('uninstall'), /无需卸载/)
+  run('install')
+  assert.equal(inspect([paths.desktop])[paths.desktop].target, launcher)
+  assert.equal(fs.readFileSync(userFile, 'utf8'), '保留')
+  run('uninstall')
+  fs.writeFileSync(launcher, '其他程序')
+  assert.throws(() => run('install'), /已有其他文件/)
+  assert.equal(fs.readFileSync(launcher, 'utf8'), '其他程序')
+  assert.deepEqual(fs.readFileSync(paths.desktop), desktop)
+})
+
+test('桌面环境的 PATH 没有 Node 时，启动器改用安装时的那份', {skip: process.platform !== 'win32'}, t => {
+  const {dirs, run, launcher} = fixture(t)
+  const searchPath = process.env.PATH
+  t.after(() => { process.env.PATH = searchPath })
+  process.env.PATH = path.join(process.env.SystemRoot, 'System32')
+  const manifest = path.join(dirs.root, 'install.json')
+  const check = () => spawnSync(launcher, ['--check'], {
+    env: {...process.env, ORCA_GROUPS_EXE: dirs.orca}, timeout: 20000
+  }).status
+  run('install')
+  const {node, ...older} = JSON.parse(fs.readFileSync(manifest, 'utf8'))
+  assert.equal(node, fs.realpathSync(process.execPath))
+  assert.equal(check(), 0)
+  // Records written before this field existed stay valid and gain it on update.
+  fs.writeFileSync(manifest, JSON.stringify(older))
+  assert.equal(check(), 1)
+  run('update')
+  assert.equal(check(), 0)
+  run('uninstall')
+  assert.equal(fs.existsSync(dirs.root), false)
+})
+
+test('临时文件被占用时，已完成的安装不报失败，真正的错误也不会被盖住', {skip: process.platform !== 'win32'}, t => {
+  const {dirs, paths, run, launcher, link} = fixture(t)
+  prepare([link(paths.desktop)])
+  const unlink = fs.unlinkSync
+  const busy = t.mock.method(fs, 'unlinkSync', file => {
+    if (file.endsWith('.tmp') || file.includes('stage-')) throw Object.assign(Error('busy'), {code: 'EBUSY'})
+    return unlink(file)
+  })
+  const output = run('install')
+  assert.match(output, /安装完成/)
+  assert.match(output, /仍被占用.*Orca\.lnk\..*\.tmp/)
+  assert.match(output, /仍被占用.*stage-/)
+  assert.equal(inspect([paths.desktop])[paths.desktop].target, launcher)
+  busy.mock.restore()
+  run('uninstall')
+  const other = fixture(t)
+  fs.rmdirSync(other.dirs.programs)
+  t.mock.method(fs, 'rmdirSync', () => { throw Object.assign(Error('busy'), {code: 'EBUSY'}) })
+  assert.throws(() => other.run('install'), {code: 'ENOENT'})
 })
 
 test('保留私有版、带参数的快捷方式和用户后续修改，不创建任务栏固定项', {skip: process.platform !== 'win32'}, t => {

@@ -15,7 +15,7 @@ function row(key,i,clickable=true) {
 }
 function fixture() {
   const body={children:[row('local/bot',0),row('remote/group/chat',1)],hasAttribute:()=>false}
-  const list={firstElementChild:body,closest:()=>true,hasAttribute:()=>false,querySelectorAll:()=>body.children}
+  const list={children:[body],closest:()=>true,hasAttribute:()=>false,querySelectorAll:()=>body.children}
   const doc={head:{},body:{},documentElement:{classList:{contains:()=>true}},
     querySelector:()=>null,querySelectorAll:()=>[list]}
   return {doc,list,body}
@@ -42,6 +42,21 @@ test('原生文件夹、其他实例、聊天列表、重复条目、半匹配�
   }
   list.closest=()=>null
   assert.equal(inspectSidebar(doc).state,'incompatible')
+})
+test('还没有 Bot 时的新建按钮和引导卡只算等待，不提示分组已暂停',()=>{
+  const {doc,list,body}=fixture()
+  body.children=[{hasAttribute:()=>false}]
+  list.querySelectorAll=()=>[]
+  assert.equal(inspectSidebar(doc).state,'waiting')
+  list.querySelectorAll=()=>[{}]
+  assert.equal(inspectSidebar(doc).state,'incompatible')
+})
+test('列表上方有 Bot 分享请求时，仍能找到条目所在的容器',()=>{
+  const {doc,list,body}=fixture()
+  list.children.unshift({children:[{hasAttribute:()=>false}]})
+  const result=inspectSidebar(doc)
+  assert.equal(result.state,'ready')
+  assert.equal(result.body,body)
 })
 test('真实 CSS 排序和单个工具栏缺一不可，不因全部隐藏误报',()=>{
   const bar={display:'flex'}, entry={order:'1001'}

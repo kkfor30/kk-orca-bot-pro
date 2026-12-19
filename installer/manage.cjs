@@ -6,20 +6,20 @@ const {spawnSync} = require('node:child_process')
 const shortcuts = require('./shortcuts.cjs')
 
 const {buildApp, payload} = require('./build.cjs')
-const {choose, clean} = require('../src/updates.cjs')
+const {cache, choose, clean} = require('../src/updates.cjs')
 const sha = data => createHash('sha256').update(data).digest('hex')
 const same = (a, b) => !!a && path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase()
 const regular = file => fs.lstatSync(file, {throwIfNoEntry: false})?.isFile()
 const digest = file => regular(file) ? sha(fs.readFileSync(file)) : null
+// Cleanup runs once the outcome is settled. A scanner holding a temporary file must not
+// turn a finished step into a failure or hide the original error.
 // Some Windows Node.js builds silently leave non-ASCII paths behind with rmSync.
-function unlinkIfPresent(file) {
-  try { fs.unlinkSync(file) } catch (err) { if (err.code !== 'ENOENT') throw err }
+function discardTemp(file) {
+  try { fs.unlinkSync(file) } catch {}
 }
 function removeEmptyFolders(root) {
   for (const sub of ['plugin', 'src', 'dist', 'runtime', '']) {
-    try { fs.rmdirSync(path.join(root, sub)) } catch (err) {
-      if (!['ENOENT', 'ENOTEMPTY'].includes(err.code)) throw err
-    }
+    try { fs.rmdirSync(path.join(root, sub)) } catch {}
   }
 }
 
@@ -85,8 +85,9 @@ function planLinks(dirs, paths, state, action, launcher, log) {
 }
 
 // Replace one file in its own directory. An absent original must stay absent until commit.
-function replace(file, data, expected) {
+function replace(file, data, expected, temps) {
   const temp = file + '.' + randomUUID() + '.tmp'
+  temps.push(temp)
   try {
     if (data !== null) fs.writeFileSync(temp, data, {flag: 'wx'})
     if (digest(file) !== expected || (!expected && fs.lstatSync(file, {throwIfNoEntry: false}))) {
@@ -96,16 +97,20 @@ function replace(file, data, expected) {
     else if (expected === null) fs.copyFileSync(temp, file, fs.constants.COPYFILE_EXCL)
     else fs.renameSync(temp, file)
   } finally {
-    unlinkIfPresent(temp)
+    discardTemp(temp)
   }
 }
 
-function checkApp(source, orca) {
+function checkApp(source, orca, node) {
   for (const name of payload) {
     if (!regular(path.join(source, name))) throw Error('安装包缺少 ' + name)
   }
+  // The record that names this Node.js is only written after the check.
+  const env = {...process.env, ORCA_GROUPS_EXE: orca}
+  const key = Object.keys(env).find(name => name.toUpperCase() === 'PATH') || 'PATH'
+  env[key] = path.dirname(node) + ';' + (env[key] || '')
   const result = spawnSync(path.join(source, 'OrcaGroups.exe'), ['--check'], {
-    cwd: source, windowsHide: true, timeout: 20000, env: {...process.env, ORCA_GROUPS_EXE: orca}
+    cwd: source, windowsHide: true, timeout: 20000, env
   })
   if (result.error) throw result.error
   if (result.status !== 0) throw Error('启动器自检失败。请确认 Windows 能从 PATH 找到 Node.js 22 或更高版本。')
@@ -136,7 +141,11 @@ function manage(action, {dirs, dryRun = false, log = console.log, zip = null}) {
   if (remove && !state) return log('没有找到本工具的安装记录，无需卸载。')
   if (action === 'update' && !state) throw Error('尚未安装，请先运行 install。')
   if (!remove && !ready) throw Error('找不到 Windows 版 Orca，请先安装到默认位置或使用仓库里的 ZIP 版。\n' + orca)
-  if (!state && fs.existsSync(app)) throw Error('安装目录已有其他文件，已保留。\n' + app)
+  // Uninstall keeps logs and unknown files, so the folder alone is no conflict. Never
+  // replace an application that has no install record.
+  const foreign = !state && [...payload, ...runtime].map(f => path.join(app, f))
+    .find(f => fs.lstatSync(f, {throwIfNoEntry: false}))
+  if (foreign) throw Error('安装目录已有其他文件，已保留。\n' + foreign)
   for (const dir of [root, app, ...['dist', 'src', 'plugin', 'runtime'].map(x => path.join(app, x))]) {
     const stat = fs.lstatSync(dir, {throwIfNoEntry: false})
     if (stat && !stat.isDirectory()) throw Error('目录不可用，已停止操作\n' + dir)
@@ -154,10 +163,13 @@ function manage(action, {dirs, dryRun = false, log = console.log, zip = null}) {
   const stage = fs.mkdtempSync(path.join(root, 'stage-'))
   const links = {...state?.links}
   const undo = []
+  const temps = [stage]
+  // Resolve links first. fnm puts a folder on PATH that only lives as long as its terminal.
+  const node = fs.realpathSync(process.execPath)
   try {
     if (!remove) {
       if (!zip) buildApp(stage)
-      checkApp(zip || stage, orca)
+      checkApp(zip || stage, orca, node)
       const files = changes.map(({id, file, hash}) => {
         const staged = path.join(stage, id + '.lnk')
         if (hash) fs.copyFileSync(file, staged)
@@ -176,12 +188,15 @@ function manage(action, {dirs, dryRun = false, log = console.log, zip = null}) {
       const before = expected ? fs.readFileSync(file) : null
       const next = data === null ? null : sha(data)
       if (next === expected) return
-      replace(file, data, expected)
-      undo.push(() => replace(file, before, next))
+      replace(file, data, expected, temps)
+      undo.push(() => replace(file, before, next, temps))
     }
     // Save original shortcut bytes before committing any change to the shell.
     const bundled = Boolean(fullZip || state?.bundled)
-    if (!remove) apply(manifest, Buffer.from(JSON.stringify({format: 1, version, bundled, links})), previous)
+    // The launcher falls back to the recorded Node.js when Explorer's PATH has none. A full
+    // ZIP brings its own, and the one running now leaves with the extracted folder.
+    const record = {format: 1, version, bundled, links, ...(!fullZip && {node})}
+    if (!remove) apply(manifest, Buffer.from(JSON.stringify(record)), previous)
     const applyLinks = () => {
       for (const change of changes) apply(change.file, change.after, change.hash)
     }
@@ -193,7 +208,8 @@ function manage(action, {dirs, dryRun = false, log = console.log, zip = null}) {
     }
     if (remove) {
       apply(manifest, null, previous)
-      try { clean(app) } catch { log('部分更新缓存仍被占用，已保留。') }
+      clean(app)
+      if (fs.existsSync(path.join(app, cache))) log('更新缓存未能全部删除，已保留  ' + path.join(app, cache))
     } else applyLinks()
   } catch (err) {
     let incomplete = false
@@ -203,13 +219,12 @@ function manage(action, {dirs, dryRun = false, log = console.log, zip = null}) {
     if (incomplete) throw Error('部分文件被占用，未能完整还原。请保留安装目录并检查快捷方式。\n' + err.message)
     throw err
   } finally {
-    for (const name of payload) unlinkIfPresent(path.join(stage, name))
-    for (const {id} of changes) unlinkIfPresent(path.join(stage, id + '.lnk'))
+    for (const name of payload) discardTemp(path.join(stage, name))
+    for (const {id} of changes) discardTemp(path.join(stage, id + '.lnk'))
     removeEmptyFolders(stage)
     removeEmptyFolders(app)
-    try { fs.rmdirSync(root) } catch (err) {
-      if (!['ENOENT', 'ENOTEMPTY'].includes(err.code)) throw err
-    }
+    try { fs.rmdirSync(root) } catch {}
+    for (const file of temps) if (fs.existsSync(file)) log('临时文件仍被占用，可稍后删除  ' + file)
   }
   if (remove) log('已卸载。保留 Orca、账号和分组布局。')
   else log('安装完成。保存任务并从托盘完全退出 Orca，再从已接入的快捷方式打开。\n启动器  ' + launcher)

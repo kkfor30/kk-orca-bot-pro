@@ -1,6 +1,6 @@
 {
   "name": "kk-orca-bot-sidebar",
-  "version": "0.5.0-beta.9",
+  "version": "0.5.0-beta.10",
   "private": true,
   "description": "在 Windows 版 Orca 的侧栏里，把常用的 Bot 和群聊一起置顶，其余按项目分、按设备找。",
   "license": "MIT",
@@ -37,7 +37,7 @@
     "test": "node build.cjs && node --test",
     "start": ".\\OrcaGroups.exe",
     "check": ".\\OrcaGroups.exe --check",
-    "package": "powershell.exe -NoProfile -File build-windows.ps1"
+    "package": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File build-windows.ps1"
   },
   "keywords": [
     "orca",
