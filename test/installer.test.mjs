@@ -116,8 +116,10 @@ test('临时文件被占用时，已完成的安装不报失败，真正的错�
   run('uninstall')
   const other = fixture(t)
   fs.rmdirSync(other.dirs.programs)
-  t.mock.method(fs, 'rmdirSync', () => { throw Object.assign(Error('busy'), {code: 'EBUSY'}) })
+  const locked = t.mock.method(fs, 'rmdirSync', () => { throw Object.assign(Error('busy'), {code: 'EBUSY'}) })
   assert.throws(() => other.run('install'), {code: 'ENOENT'})
+  // Some Node.js versions use rmdirSync inside rmSync, which the cleanup below needs.
+  locked.mock.restore()
 })
 
 test('保留私有版、带参数的快捷方式和用户后续修改，不创建任务栏固定项', {skip: process.platform !== 'win32'}, t => {
