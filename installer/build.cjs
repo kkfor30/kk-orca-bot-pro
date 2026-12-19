@@ -4,11 +4,7 @@ const fs = require('node:fs')
 const {execFileSync} = require('node:child_process')
 const {version, name} = require('../package.json')
 
-const sources = [
-  'launch.cjs', 'src/windows.cjs', 'src/sidebar.cjs', 'src/runtime-info.cjs',
-  'src/compatibility.js', 'plugin/session-gate.cjs', 'LICENSE', 'THIRD_PARTY_NOTICES.md'
-]
-const payload = ['OrcaGroups.exe', 'package.json', 'dist/sidebar.js', ...sources]
+const {sources, payload} = require('../src/updates.cjs')
 
 // Build only on an explicit install/update. npx's cache can disappear at any time.
 function buildApp(stage) {

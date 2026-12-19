@@ -15,7 +15,7 @@ const paused = ['native','occupied','incompatible','layout','render','missing']
 
 // Only keep targets of the installed main workbench. A failed operation on one
 // window must never block another window or turn a pending transition into success.
-function sidebar(client, log) {
+function sidebar(client, log, onUpdate) {
   const views = new Map()
   let enabled=false, meta=null, nextScan=0, scanning=false
   function invalidate(view) {
@@ -110,6 +110,9 @@ function sidebar(client, log) {
       if(view.state==='render')view.next=Infinity
       if(view.state==='incompatible')view.next=Date.now()+2500
       return
+    }
+    if (enabled && status?.updateRequest && status.updateRequest===meta?.update?.version) {
+      onUpdate?.(status.updateRequest)
     }
     if(meta && view.sent!==meta && status){
       const sent=meta

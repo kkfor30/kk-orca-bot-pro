@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.8/orca-bot-groups-windows-0.5.0-beta.8-portable-with-node-x64.zip"><strong>下载 x64 ZIP</strong></a> &nbsp;·&nbsp; <a href="#快速开始">快速开始</a> &nbsp;·&nbsp; <a href="#用-npx-一键安装">npx 一键安装</a>
+  <a href="https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.9/orca-bot-groups-windows-0.5.0-beta.9-portable-with-node-x64.zip"><strong>下载 x64 ZIP</strong></a> &nbsp;·&nbsp; <a href="#快速开始">快速开始</a> &nbsp;·&nbsp; <a href="#用-npx-一键安装">npx 一键安装</a>
 </p>
 
 **kk-orca-bot-sidebar** 给 Windows 版 [Orca](https://orca.dev/) 的左栏加上了分组和置顶。
@@ -36,11 +36,11 @@
 
 **推荐大多数 Windows 用户选 ZIP。** 自带 Node.js，不用敲命令，也不用另外安装插件。
 
-1. [下载 Windows x64 完整包](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.8/orca-bot-groups-windows-0.5.0-beta.8-portable-with-node-x64.zip)，完整解压。保存任务，从系统托盘完全退出 Orca。
+1. [下载 Windows x64 完整包](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.9/orca-bot-groups-windows-0.5.0-beta.9-portable-with-node-x64.zip)，完整解压。保存任务，从系统托盘完全退出 Orca。
 2. 双击 **`OrcaGroups.exe`**。第一次会问「以后点原来的 Orca 图标，也要显示分组吗？」
 3. 选 **「是」**。以后即使完全退出或重启电脑，也可以点已设置的原图标。无需再到解压目录找启动器。
 
-选「否」会保留便携模式，每次从解压目录启动。想改主意，双击 `Setup-Shortcuts.cmd` 设置原图标，或用 `Restore-Shortcuts.cmd` 还原。[哪些图标会改](docs/guide.md#zip-设置和恢复原图标) · [SHA-256](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.8/orca-bot-groups-windows-0.5.0-beta.8-portable-with-node-x64.zip.sha256) · [校验说明](docs/guide.md#核对下载文件)
+选「否」会保留便携模式，每次从解压目录启动。想改主意，双击 `Setup-Shortcuts.cmd` 设置原图标，或用 `Restore-Shortcuts.cmd` 还原。[哪些图标会改](docs/guide.md#zip-设置和恢复原图标) · [SHA-256](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.9/orca-bot-groups-windows-0.5.0-beta.9-portable-with-node-x64.zip.sha256) · [校验说明](docs/guide.md#核对下载文件)
 
 ### 用 npx 一键安装
 
@@ -53,6 +53,12 @@ npx --yes github:kkfor30/kk-orca-bot-sidebar install
 命令从 GitHub 取回源码，在本机生成启动器。无需登录 npm 或安装 Orca 插件。它会检查当前用户的桌面、开始菜单和已固定的任务栏图标，只接入指向官方程序的标准快捷方式，保留自定义入口。
 
 **保存任务，从托盘完全退出 Orca，再点命令提示已接入的图标。** 看到「按分类」和「按设备」就生效了。只需安装一次，日常点图标即可。[预览改动、更新和卸载](docs/guide.md#命令行安装与卸载)
+
+### 以后怎么更新
+
+从 **v0.5.0-beta.9** 起，独立版会自动检查 GitHub。发现新版时，Bots 列表上方会出现 **更新**。点一下才下载，看到「下次启动生效」就可以继续工作。下次从托盘完全退出 Orca，再点平时的分组入口，新版就会加载。
+
+已经在用 beta.8 或更早版本，需要先用新版 ZIP 或 [npx 更新一次](docs/guide.md#命令行安装与卸载)。插件预览版仍需手动更新。[检查频率、关闭检查和回退](docs/guide.md#侧栏更新)
 
 ### 用独立资料试用
 
@@ -76,12 +82,12 @@ npx --yes github:kkfor30/kk-orca-bot-sidebar install
 
 | 版本 | Windows x64，内含 Node.js | 已有 Node.js 22+ |
 | --- | --- | --- |
-| 独立版 | [下载 ZIP](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.8/orca-bot-groups-windows-0.5.0-beta.8-portable-with-node-x64.zip) | [下载精简包](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.8/orca-bot-groups-windows-0.5.0-beta.8-portable.zip) |
-| 插件版 | [下载 ZIP](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.8/orca-bot-groups-windows-0.5.0-beta.8-plugin-preview-with-node-x64.zip) | [下载精简包](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.8/orca-bot-groups-windows-0.5.0-beta.8-plugin-preview.zip) |
+| 独立版 | [下载 ZIP](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.9/orca-bot-groups-windows-0.5.0-beta.9-portable-with-node-x64.zip) | [下载精简包](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.9/orca-bot-groups-windows-0.5.0-beta.9-portable.zip) |
+| 插件版 | [下载 ZIP](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.9/orca-bot-groups-windows-0.5.0-beta.9-plugin-preview-with-node-x64.zip) | [下载精简包](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.9/orca-bot-groups-windows-0.5.0-beta.9-plugin-preview.zip) |
 
 **插件版**多了一个开关，可以在 Orca 里停用分组、查看状态。请从 `OrcaGroupsPlugin.exe` 启动，在「设置 → 插件 → 添加插件 → 从文件夹」中选择包内的 `plugin` 目录并启用。只安装插件无法给已打开的窗口添加分组。
 
-[下载测试版源码](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.8/orca-bot-groups-windows-0.5.0-beta.8-source.zip) · [构建说明](CONTRIBUTING.md) · [全部版本与校验文件](https://github.com/kkfor30/kk-orca-bot-sidebar/releases)
+[下载测试版源码](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.9/orca-bot-groups-windows-0.5.0-beta.9-source.zip) · [构建说明](CONTRIBUTING.md) · [全部版本与校验文件](https://github.com/kkfor30/kk-orca-bot-sidebar/releases)
 
 </details>
 

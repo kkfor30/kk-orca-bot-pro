@@ -45,7 +45,12 @@ const gate=sessionGate(root,pid)
 log('控制器通信检查通过 in='+input+' out='+output)
 const owner={pid,supervisor:process.pid,mode,version,session:crypto.randomBytes(24).toString('hex')}
 const client=new OrcaWindow()
-const ui=sidebar(client,log)
+const updates=mode==='standalone' && process.env.KK_SIDEBAR_NO_UPDATE!=='1' ? require('./src/updates.cjs') : null
+const service=updates?.updater({
+  root:path.basename(path.dirname(__dirname))===updates.cache ? path.resolve(__dirname,'../..') : __dirname,
+  current:version, log, notify:update=>{info={...info,update}}
+})
+const ui=sidebar(client,log,requested=>service?.download(requested))
 // The CLI supplies display metadata only. Identity is established by the
 // inherited pipe, the live profile PID and (in plugin mode) its valid ticket.
 let info={version:'',labels:{}}, loading=false, retry=0, last='', published=0
@@ -73,7 +78,7 @@ function tick(){
       if(!info.version&&!loading&&Date.now()>retry){
         loading=true
         runtimeInfo(EXE).then(data=>{
-          if(data.version || (!retry && Object.keys(data.labels).length))info=data
+          if(data.version || (!retry && Object.keys(data.labels).length))info={...info,...data}
           if(data.version)log('Orca '+data.version+' / '+mode+' / '+version)
         }).catch(()=>{}).finally(()=>{loading=false;retry=Date.now()+(retry?60000:4500)})
       }
@@ -81,6 +86,7 @@ function tick(){
     } else if(published||last==='unscoped') state='unscoped'
   }catch {state='failed'}
   const uiState=ui.update(grant,info)
+  if(grant && uiState==='active')void service?.poll()
   if(grant)state=uiState
   if(last!==state){
     if(state==='unscoped')log('本次工作台运行记录已撤下或更换，停止显示分组。')
