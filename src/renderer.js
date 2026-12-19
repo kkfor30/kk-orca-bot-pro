@@ -43,6 +43,7 @@ var drag = null
 var knownEntries = {}
 var runtime = {version:'',labels:{}}
 var updateRequest = '', dismissedVersion = ''
+var justHidden = null // {key, name, timer} behind the short undo row
 var viewKey = STORE_KEY + '.sidebarView'
 var foldKey = STORE_KEY + '.deviceFolds'
 var byDevice = false
@@ -246,7 +247,7 @@ function needsAttention(entry) {
 // ---------- styles ----------
 
 var STATIC_CSS = [
-  '.obg-tools,.obg-grip,.obg-pin{display:none}',
+  '.obg-tools,.obg-grip,.obg-pin,.obg-hide{display:none}',
   'body.obg-on [data-obg-c]>.obg-tools{display:flex;align-items:center;gap:4px;padding:2px 6px 4px;order:0;flex:none;min-height:29px;container:obgbar / inline-size}',
   '.obg-tools button{border:0;display:inline-flex;align-items:center;gap:3px;background:transparent;color:var(--muted-foreground);padding:3px 6px;border-radius:5px;cursor:pointer;font-size:12px;line-height:18px;white-space:nowrap}',
   '.obg-tools button:hover,.obg-tools button:focus-visible{background:var(--accent);color:var(--foreground)}',
@@ -254,11 +255,14 @@ var STATIC_CSS = [
   '.obg-views button{justify-content:center;padding:2px 8px;line-height:18px;min-width:0}',
   '.obg-views button[aria-pressed=true]{background:var(--background);color:var(--foreground);font-weight:550;box-shadow:0 1px 3px #1723391a,0 0 0 1px #17233908}',
   '.obg-tools button:focus-visible{outline:1px solid var(--ring);outline-offset:1px}',
-  'body.obg-on [data-obg-c]>.obg-tools:has(.obg-update){flex-wrap:wrap}',
-  '.obg-update{flex:1 0 100%;min-width:0;display:flex;gap:5px;align-items:center;color:var(--muted-foreground);font-size:12px;line-height:16px}',
+  'body.obg-on [data-obg-c]>.obg-tools:has(.obg-update,.obg-undo-hide){flex-wrap:wrap}',
+  // Keep the undo row in view when the hidden row was far down the list.
+  'body.obg-on [data-obg-c]>.obg-tools:has(.obg-undo-hide){position:sticky;top:0;z-index:5;background:var(--worktree-sidebar,var(--background));box-shadow:0 -12px 0 var(--worktree-sidebar,var(--background))}',
+  ':is(.obg-update,.obg-undo-hide){flex:1 0 100%;min-width:0;display:flex;gap:5px;align-items:center;color:var(--muted-foreground);font-size:12px;line-height:16px}',
+  '.obg-undo-hide span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
   '.obg-update span{flex:1;min-width:0;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}',
-  '.obg-update .obg-download{color:var(--foreground);font-weight:550;background:var(--accent);padding:2px 9px}',
-  '.obg-update .obg-download:hover{box-shadow:inset 0 0 0 1px var(--ring)}',
+  ':is(.obg-update .obg-download,.obg-undo-hide button){color:var(--foreground);font-weight:550;background:var(--accent);padding:2px 9px}',
+  ':is(.obg-update .obg-download,.obg-undo-hide button):hover{box-shadow:inset 0 0 0 1px var(--ring)}',
   '.obg-update .obg-later{font-size:15px;padding:2px 5px}',
   '.obg-tools .obg-create .obg-ic,.obg-h-row .obg-host-icon{width:14px;height:14px}',
   '.obg-h-row .obg-host-icon{color:var(--muted-foreground);margin:0 2px}',
@@ -271,6 +275,17 @@ var STATIC_CSS = [
   'body.obg-on [data-obg-c]>[data-index]:hover>.obg-pin,body.obg-on [data-obg-c]>[data-index]>.obg-pin:focus-visible{opacity:1;pointer-events:auto}',
   'body.obg-on [data-obg-c]>[data-index]>.obg-pin:is(:hover,:focus-visible,[aria-pressed=true]){color:var(--primary);border-color:var(--ring)}',
   '.obg-pin[aria-pressed=true] path{fill:currentColor}',
+  // Takes the place of the time, so the row needs no extra room. placeHide() aligns it.
+  'body.obg-on [data-obg-c]>[data-index]>.obg-hide{display:flex;align-items:center;justify-content:center;position:absolute;right:8px;top:4px;width:22px;height:22px;padding:0;border:0;border-radius:6px;z-index:3;cursor:pointer;color:var(--muted-foreground);background:transparent;opacity:0;pointer-events:none}',
+  '.obg-hide .obg-ic{width:16px;height:16px}',
+  'body.obg-on [data-obg-c]>[data-index]:hover>.obg-hide,body.obg-on [data-obg-c]>[data-index]>.obg-hide:focus-visible{opacity:1;pointer-events:auto}',
+  'body.obg-on [data-obg-c]>[data-index]>.obg-hide[data-solid]{background:var(--worktree-sidebar,var(--background))}',
+  'body.obg-on [data-obg-c]>[data-index]>.obg-hide:is(:hover,:focus-visible){color:var(--foreground);background:color-mix(in srgb,var(--foreground) 11%,var(--worktree-sidebar,var(--background)))}',
+  'body.obg-on [data-obg-c]>[data-index]>.obg-hide:focus-visible{outline:1px solid var(--ring)}',
+  'body.obg-on [data-obg-c]>[data-index]:is(:hover,:has(>.obg-hide:focus-visible)) [data-obg-age]{opacity:0}',
+  // The buttons sit above the native row. Keep its own hover look while one is pointed at.
+  'body.obg-on [data-obg-c]>[data-index]:has(>:is(.obg-pin,.obg-hide):hover) [data-obg-fold] svg{opacity:1}',
+  'body.obg-on [data-obg-c]>[data-index]:has(>:is(.obg-pin,.obg-hide):hover) .group\\/bot-row.worktree-sidebar-card-hover{background:color-mix(in srgb,var(--worktree-sidebar-foreground,var(--foreground)) 4.5%,transparent)}',
   'body.obg-on [data-obg-c]>[data-index]>.obg-grip{display:flex;position:absolute;align-items:center;justify-content:center;top:7px;left:-4px;width:14px;height:34px;z-index:2;cursor:grab;color:var(--muted-foreground);opacity:0;background:transparent;box-shadow:none;touch-action:none;user-select:none;border:0;padding:0;border-radius:4px}',
   'body.obg-on [data-obg-c]>[data-index]:has([data-worktree-card-surface]:hover)>.obg-grip{opacity:.68}',
   'body.obg-on [data-obg-c]>[data-index]>.obg-grip:is(:hover,:focus-visible){color:var(--foreground);opacity:1}',
@@ -315,6 +330,16 @@ var STATIC_CSS = [
   '.obg-menu button:hover,.obg-menu button:focus-visible{background:var(--accent);color:var(--accent-foreground);outline:none}',
   '.obg-menu button[disabled]{opacity:.4;cursor:default;background:transparent}',
   '.obg-menu .obg-danger{color:var(--destructive)}',
+  '.obg-colors{display:flex;align-items:center;gap:2px}',
+  '[data-obg-header]>.obg-colors{padding:2px 4px 4px 20px}',
+  '.obg-menu .obg-colors{padding:3px 6px}',
+  '.obg-colors .obg-swatch{position:relative;display:flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}',
+  '.obg-swatch i{width:14px;height:14px;border-radius:50%;background:var(--obg-swatch)}',
+  '.obg-swatch.is-custom i{background:conic-gradient(#e5484d,#f5a623,#3cb371,#3b82f6,#9761d5,#e5484d)}',
+  '.obg-swatch:hover i{transform:scale(1.14)}',
+  '.obg-swatch[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--obg-swatch)}',
+  '.obg-swatch:is(:focus-visible,:focus-within){outline:1.5px solid var(--ring);outline-offset:0}',
+  '.obg-swatch input{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;opacity:0;cursor:pointer}',
   '.obg-menu hr{margin:4px 2px;border:0;border-top:1px solid var(--border)}',
   OBG_MANAGER_CSS
 ].join('\n')
@@ -408,7 +433,11 @@ function detach() {
     window.removeEventListener('pointerdown', onPointerDown, true)
     cleanupDrag()
     cancelCategoryDrag()
-    container.querySelectorAll(':scope > .obg-tools, :scope > [data-index] > :is(.obg-grip,.obg-pin)').forEach(node => node.remove())
+    container.querySelectorAll(':scope > .obg-tools, :scope > [data-index] > :is(.obg-grip,.obg-pin,.obg-hide)').forEach(node => {
+      if (node.matches('.obg-hide')) node.parentNode.onpointerenter = null
+      node.remove()
+    })
+    container.querySelectorAll('[data-obg-age],[data-obg-fold]').forEach(node => { node.removeAttribute('data-obg-age'); node.removeAttribute('data-obg-fold') })
     container.removeAttribute('data-obg-c')
     container.removeAttribute('data-obg-devices')
     container.querySelectorAll('[data-obg-avatar]').forEach(clearFrame)
@@ -448,6 +477,48 @@ function showUpdate(bar) {
   else bar.appendChild(row)
 }
 
+function forgetHidden() {
+  if (justHidden) clearTimeout(justHidden.timer)
+  justHidden = null
+}
+disposers.push(forgetHidden)
+
+function hideEntry(key, name, byKeyboard) {
+  if (!saveConfig(current => M.setHidden(current, key, true))) return
+  forgetHidden()
+  justHidden = {key, name, focus:byKeyboard}
+  waitHidden()
+}
+
+function waitHidden() {
+  const item = justHidden
+  clearTimeout(item.timer)
+  item.timer = setTimeout(() => {
+    // Leave it alone while the user is reaching for the button.
+    if (container?.querySelector('.obg-undo-hide:is(:hover,:focus-within)')) return waitHidden()
+    if (justHidden === item) justHidden = null
+    queueSync()
+  }, 6000)
+}
+
+function showHidden(bar) {
+  const old = bar.querySelector('.obg-undo-hide')
+  if (justHidden && !cfg.hidden[justHidden.key]) forgetHidden()
+  if (!justHidden) return old?.remove()
+  const {key, name, focus} = justHidden
+  if (old?.dataset.key === key) return
+  const undo = el('button', {type:'button', text:'撤销', 'aria-label':'撤销隐藏 ' + name, onclick:event => {
+    event.stopPropagation()
+    if (saveConfig(current => M.setHidden(current, key, false))) forgetHidden()
+  }})
+  const row = el('div', {class:'obg-undo-hide', 'data-key':key}, [
+    el('span', {text:'已隐藏 ' + name, role:'status', title:name + '。以后可在「管理分类 → 已隐藏」恢复'}), undo])
+  if (old) old.replaceWith(row)
+  else bar.insertBefore(row, bar.querySelector('.obg-update'))
+  justHidden.focus = false
+  if (focus) undo.focus({preventScroll:true})
+}
+
 function addControls(body) {
   var bar = body.querySelector(':scope > .obg-tools')
   if (!bar) {
@@ -463,6 +534,7 @@ function addControls(body) {
     body.appendChild(bar)
   }
   toggleAttr(body,'data-obg-devices',byDevice)
+  showHidden(bar)
   showUpdate(bar)
   bar.querySelector('[data-obg-view=category]').setAttribute('aria-pressed',String(!byDevice))
   bar.querySelector('[data-obg-view=device]').setAttribute('aria-pressed',String(byDevice))
@@ -495,6 +567,83 @@ function setPinButton(entry) {
     pin.setAttribute('aria-label', label)
     pin.setAttribute('aria-pressed', String(pinned))
   }
+}
+
+// Orca draws the time, or a badge for a bot in its own window, at the end of the name line,
+// then an optional fold button. Only the time may be covered; the other two are clickable.
+function placeHide(wrapper, button) {
+  const surface = wrapper.querySelector('[data-worktree-card-surface]')
+  const name = surface?.querySelector('[data-worktree-title-inline-rename]')
+  if (!name) return
+  const age = surface.querySelector('[data-obg-age]')
+  const badge = !age && surface.querySelector('.ml-auto')
+  const fold = surface.querySelector('[data-obg-fold]')
+  const box = wrapper.getBoundingClientRect(), line = name.getBoundingClientRect()
+  const right = age ? age.getBoundingClientRect().right + 3 : badge ? badge.getBoundingClientRect().left - 2 :
+    fold ? fold.getBoundingClientRect().left - 2 : surface.getBoundingClientRect().right - 5
+  button.style.right = Math.round(box.right - right) + 'px'
+  button.style.top = Math.round(line.top + line.height / 2 - box.top - 11) + 'px'
+  toggleAttr(button, 'data-solid', !age)
+}
+
+function setHideButton(entry) {
+  const wrapper = entry.wrapper
+  let hide = wrapper.querySelector(':scope > .obg-hide')
+  if (!entry.surface || cfg.hidden[entry.key]) {
+    wrapper.onpointerenter = null
+    return hide?.remove()
+  }
+  const age = entry.surface.querySelector('.ml-auto.tabular-nums:not(button)')
+  const fold = entry.surface.querySelector('button[aria-expanded]')
+  if (age) toggleAttr(age, 'data-obg-age', true)
+  if (fold) toggleAttr(fold, 'data-obg-fold', true)
+  if (!hide) {
+    const button = hide = el('button', {type:'button', class:'obg-hide'}, [managerIcon('hide')])
+    hide.addEventListener('pointerdown', e => e.stopPropagation())
+    hide.addEventListener('click', e => {
+      e.stopPropagation()
+      const row = readEntries(container).find(item => item.wrapper === wrapper)
+      if (row && row.key === button.dataset.key) hideEntry(row.key, row.name, e.detail === 0)
+    })
+    hide.addEventListener('focus', () => placeHide(wrapper, button))
+    wrapper.onpointerenter = () => placeHide(wrapper, button)
+    wrapper.appendChild(hide)
+    if (wrapper.matches(':hover')) placeHide(wrapper, button)
+  }
+  const label = '从左栏隐藏 ' + entry.name
+  if (hide.dataset.key !== entry.key || hide.title !== label) {
+    hide.dataset.key = entry.key
+    hide.title = label
+    hide.setAttribute('aria-label', label)
+  }
+}
+
+// Six presets and the system picker. Used while naming a category and in both category menus.
+function colorChoices(value, pick, custom) {
+  const names = ['蓝色','橙色','绿色','紫色','粉色','灰色']
+  const row = el('div', {class:'obg-colors', role:'group', 'aria-label':'分类颜色'})
+  const mark = color => row.querySelectorAll('.obg-swatch').forEach(node => {
+    const own = node.classList.contains('is-custom')
+    const on = own ? !M.PALETTE.includes(color) : node.dataset.color === color
+    node.setAttribute('aria-pressed', String(on))
+    if (own) node.style.setProperty('--obg-swatch', on ? color : 'transparent')
+  })
+  const choose = color => { mark(color); pick(color) }
+  M.PALETTE.forEach((color, i) => {
+    const b = el('button', {type:'button', class:'obg-swatch', 'data-color':color, title:names[i], 'aria-label':names[i],
+      style:'--obg-swatch:' + color, onclick:e => { e.stopPropagation(); choose(color) }}, [el('i')])
+    // Keep the name field focused, so picking a colour does not end the rename.
+    b.addEventListener('pointerdown', e => e.stopPropagation())
+    b.addEventListener('mousedown', e => e.preventDefault())
+    row.appendChild(b)
+  })
+  if (custom) {
+    const input = el('input', {type:'color', value, 'aria-label':'自定义颜色'})
+    input.addEventListener('change', () => choose(input.value.toLowerCase()))
+    row.appendChild(el('label', {class:'obg-swatch is-custom', title:'自定义颜色'}, [el('i'), input]))
+  }
+  mark(value.toLowerCase())
+  return row
 }
 
 function setGrip(entry) {
@@ -544,6 +693,7 @@ function sync() {
     toggleAttr(entry.wrapper, 'data-obg-hidden', hidden)
     if (!hidden) setFrame(entry)
     setPinButton(entry)
+    setHideButton(entry)
     if (!hidden && !byDevice) setGrip(entry)
     else entry.wrapper.querySelector(':scope > .obg-grip')?.remove()
   })
@@ -653,6 +803,7 @@ function ensureHeader(body, g) {
     header.addEventListener('pointerdown', function (e) { e.stopPropagation() })
     body.appendChild(header)
   }
+  if (renaming !== g.id) header.querySelector(':scope > .obg-colors')?.remove()
   toggleAttr(header, 'data-obg-collapsed', g.collapsed)
   var row2 = header.firstChild
   var dot = row2.querySelector('.obg-color-dot')
@@ -711,6 +862,11 @@ function startRename(id, creating) {
   renaming = id
   var input = el('input', { class: 'obg-rename', type: 'text', maxlength: '40', value: nameEl.textContent, 'aria-label': '分类名称' })
   nameEl.replaceWith(input)
+  if (creating) {
+    header.firstChild.after(colorChoices(cfg.groups.find(g => g.id === id).color,
+      color => saveConfig(current => M.setColor(current, id, color))))
+    header.scrollIntoView({ block: 'nearest' })
+  }
   var done = false
   function finish(save) {
     if (done || disposed || renaming !== id) return
@@ -753,8 +909,6 @@ function createGroup(afterId) {
   requestAnimationFrame(function () {
     if (disposed || byDevice || !cfg.groups.some(g => g.id === id)) return
     sync()
-    var header = container && container.querySelector(':scope > [data-obg-header="' + id + '"]')
-    if (header) header.scrollIntoView({ block: 'nearest' })
     startRename(id, true)
   })
 }
@@ -791,7 +945,13 @@ function openMenu(id, at, anchor) {
     node.appendChild(b)
     return b
   }
-  if (custom) item('重命名分类', function () { startRename(id) })
+  if (custom) {
+    item('重命名分类', function () { startRename(id) })
+    node.appendChild(colorChoices(cfg.groups[idx].color, function (color) {
+      closeMenu()
+      saveConfig(current => M.setColor(current, id, color))
+    }, true))
+  }
   if (!byDevice && id !== M.PINNED) item('新建分类', function () { createGroup(id) })
   if (custom) {
     item('上移分类', function () { saveConfig(M.moveGroup(cfg, id, -1)) }, { disabled: idx <= 0 })

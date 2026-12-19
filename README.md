@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.10/orca-bot-groups-windows-0.5.0-beta.10-portable-with-node-x64.zip"><strong>下载 x64 ZIP</strong></a> &nbsp;·&nbsp; <a href="#快速开始">安装步骤</a> &nbsp;·&nbsp; <a href="#方式二-用-npx-安装">npx 安装</a> &nbsp;·&nbsp; <a href="#方式三-让-agent-安装">让 Agent 安装</a>
+  <a href="https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v1.0.0-beta.1/orca-bot-groups-windows-1.0.0-beta.1-portable-with-node-x64.zip"><strong>下载 x64 ZIP</strong></a> &nbsp;·&nbsp; <a href="#快速开始">安装步骤</a> &nbsp;·&nbsp; <a href="#方式二-用-npx-安装">npx 安装</a> &nbsp;·&nbsp; <a href="#方式三-让-agent-安装">让 Agent 安装</a>
 </p>
 
 **kk-orca-bot-sidebar** 给 Windows 版 [Orca](https://orca.dev/) 的左栏加上了分组和置顶。
@@ -34,11 +34,11 @@
 
 ### 方式一 下载 ZIP
 
-1. [下载 Windows x64 完整包](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.10/orca-bot-groups-windows-0.5.0-beta.10-portable-with-node-x64.zip)，完整解压。无需另装 Node.js 或插件。
+1. [下载 Windows x64 完整包](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v1.0.0-beta.1/orca-bot-groups-windows-1.0.0-beta.1-portable-with-node-x64.zip)，完整解压。无需另装 Node.js 或插件。
 2. 保存任务，从系统托盘完全退出 Orca，双击解压目录里的 **`OrcaGroups.exe`**。
 3. 看到「以后点原来的 Orca 图标，也要显示分组吗？」选 **「是」**。Orca 会自动打开，以后照常点原图标。
 
-选「否」可用便携模式，每次从解压目录启动。[还原图标](docs/guide.md#zip-设置和恢复原图标) · [SHA-256](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.10/orca-bot-groups-windows-0.5.0-beta.10-portable-with-node-x64.zip.sha256) · [校验方法](docs/guide.md#核对下载文件)
+选「否」可用便携模式，每次从解压目录启动。[还原图标](docs/guide.md#zip-设置和恢复原图标) · [SHA-256](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v1.0.0-beta.1/orca-bot-groups-windows-1.0.0-beta.1-portable-with-node-x64.zip.sha256) · [校验方法](docs/guide.md#核对下载文件)
 
 ### 方式二 用 npx 安装
 
@@ -63,7 +63,7 @@ https://github.com/kkfor30/kk-orca-bot-sidebar/blob/main/INSTALL.md
 
 ### 以后怎么更新
 
-独立版从 beta.9 起自动检查更新。点 **「更新」** 才下载，下次完全退出并重开 Orca 后生效。[旧版升级和回退](docs/guide.md#侧栏更新)
+独立版会自动检查更新。点 **「更新」** 才下载，下次完全退出并重开 Orca 后生效。[旧版升级和回退](docs/guide.md#侧栏更新)
 
 ### 用独立资料试用
 
@@ -92,12 +92,12 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Try-Isolated.ps1
 
 | 版本 | Windows x64，内含 Node.js | 已有 Node.js 22+ |
 | --- | --- | --- |
-| 独立版 | [下载 ZIP](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.10/orca-bot-groups-windows-0.5.0-beta.10-portable-with-node-x64.zip) | [下载精简包](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.10/orca-bot-groups-windows-0.5.0-beta.10-portable.zip) |
-| 插件版 | [下载 ZIP](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.10/orca-bot-groups-windows-0.5.0-beta.10-plugin-preview-with-node-x64.zip) | [下载精简包](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.10/orca-bot-groups-windows-0.5.0-beta.10-plugin-preview.zip) |
+| 独立版 | [下载 ZIP](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v1.0.0-beta.1/orca-bot-groups-windows-1.0.0-beta.1-portable-with-node-x64.zip) | [下载精简包](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v1.0.0-beta.1/orca-bot-groups-windows-1.0.0-beta.1-portable.zip) |
+| 插件版 | [下载 ZIP](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v1.0.0-beta.1/orca-bot-groups-windows-1.0.0-beta.1-plugin-preview-with-node-x64.zip) | [下载精简包](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v1.0.0-beta.1/orca-bot-groups-windows-1.0.0-beta.1-plugin-preview.zip) |
 
 首次使用插件预览版时，从 `OrcaGroupsPlugin.exe` 启动，在「设置 → 插件 → 添加插件 → 从文件夹」中选择包内的 `plugin` 目录并启用。仅安装插件无法给已打开的窗口添加分组。
 
-[下载测试版源码](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.10/orca-bot-groups-windows-0.5.0-beta.10-source.zip) · [构建说明](CONTRIBUTING.md) · [全部版本与校验文件](https://github.com/kkfor30/kk-orca-bot-sidebar/releases)
+[下载测试版源码](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v1.0.0-beta.1/orca-bot-groups-windows-1.0.0-beta.1-source.zip) · [构建说明](CONTRIBUTING.md) · [全部版本与校验文件](https://github.com/kkfor30/kk-orca-bot-sidebar/releases)
 
 </details>
 
@@ -108,7 +108,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Try-Isolated.ps1
 | 把常用群聊留在顶部 | 悬停后点图钉。置顶项只显示一次，再点一下会回到所属分类。 |
 | 调整顺序 | 切回「按分类」，拖动分类标题或条目旁的手柄。置顶区可以单独排序。 |
 | 找某台电脑上的 Bot | 点「按设备」。切回「按分类」时，手动排好的顺序会保留。 |
-| 只留一个群聊，收起其他 Bot | 在「管理分类」中多选并隐藏。任务和通知会继续，成员可从「已隐藏」恢复。 |
+| 收起暂时不看的 Bot | 悬停后点右侧的隐藏图标，点错了可马上撤销。一次收起多个，在「管理分类」中多选。任务和通知会继续，成员可从「已隐藏」恢复。 |
+| 换分类的颜色，加 emoji | 新建时或点分类的「…」选颜色。emoji 直接写进名称，可按 `Win + .` 输入。 |
 | 换电脑或重装 | 在「管理分类 → 备份」导出布局，再到新电脑导入。布局保存在本机，不会自动同步。 |
 
 ## 兼容性与权限

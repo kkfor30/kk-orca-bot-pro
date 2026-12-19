@@ -273,11 +273,11 @@ var OBG_MODEL = (function () {
     return 'g-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
   }
 
-  function addGroup(cfg, name, id) {
+  function addGroup(cfg, name, id, color) {
     var next = clone(cfg)
     var clean = String(name || '').trim().slice(0, 40)
     if (!clean) return next
-    next.groups.push({ id: id || newId(), name: clean, color: colorFor(null,next.groups.length) })
+    next.groups.push({ id: id || newId(), name: clean, color: colorFor(color,next.groups.length) })
     return next
   }
 
@@ -339,6 +339,7 @@ var OBG_MODEL = (function () {
     setPinned: setPinned,
     emptyConfig: emptyConfig,
     normalizeConfig: normalizeConfig,
+    PALETTE: PALETTE,
     setColor: setColor,
     includeOffline: includeOffline,
     groupOf: groupOf,
