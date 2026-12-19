@@ -49,7 +49,7 @@ npx --yes https://codeload.github.com/kkfor30/kk-orca-bot-sidebar/tar.gz/refs/he
 - 任务栏只处理已经固定的标准快捷方式。Windows 可能缓存固定项。如果仍打开原生列表，可取消固定，再从已接入的桌面快捷方式重新固定。
 - 启动器位于 `%LOCALAPPDATA%\kk-orca-bot-sidebar\app`，通过 npx 全新安装时，日常启动需要系统 PATH 中的 Node.js 22+。`install.json` 保存原快捷方式及校验信息，请保留到卸载完成。更新和卸载会保留你后来修改过的快捷方式。
 - 卸载会移除自动创建且未改动的快捷方式，按原文件还原接管的入口，保留账号、会话、分组布局和使用日志。只解压过的便携版和其他自定义启动器需单独管理。
-- 安装或更新时，安装器使用 Windows 自带的 .NET Framework 编译器。若电脑缺少该组件、无法访问 GitHub 仓库，或 Orca 使用自定义安装位置，请用 [ZIP 版](../README.md#下载-zip)。
+- 安装或更新时，安装器使用 Windows 自带的 .NET Framework 编译器。若电脑缺少该组件、无法访问 GitHub 仓库，或 Orca 使用自定义安装位置，请用 [ZIP 版](../README.md#方式一-下载-zip)。
 
 ## 侧栏更新
 
