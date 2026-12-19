@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.9/orca-bot-groups-windows-0.5.0-beta.9-portable-with-node-x64.zip"><strong>下载 x64 ZIP</strong></a> &nbsp;·&nbsp; <a href="#快速开始">快速开始</a> &nbsp;·&nbsp; <a href="#用-npx-一键安装">npx 一键安装</a>
+  <a href="https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.9/orca-bot-groups-windows-0.5.0-beta.9-portable-with-node-x64.zip"><strong>下载 x64 ZIP</strong></a> &nbsp;·&nbsp; <a href="#快速开始">安装步骤</a> &nbsp;·&nbsp; <a href="#让-agent-安装">让 Agent 安装</a>
 </p>
 
 **kk-orca-bot-sidebar** 给 Windows 版 [Orca](https://orca.dev/) 的左栏加上了分组和置顶。
@@ -30,35 +30,43 @@
 
 ## 快速开始
 
-**电脑里只需要一个 [官方 Orca](https://orca.dev/)。** 本项目给它加一个侧栏启动器 `OrcaGroups.exe`。启动器会打开你已安装的 `Orca.exe`，再给当前窗口加上分组和置顶。账号、Bot、群聊和历史会话照常使用，官方安装文件保持原样。
+两种方式都使用电脑上已有的 [Windows 版 Orca](https://orca.dev/)，保留原来的账号、Bot 和会话。
 
 ### 下载 ZIP
 
-**推荐大多数 Windows 用户选 ZIP。** 自带 Node.js，不用敲命令，也不用另外安装插件。
+1. [下载 Windows x64 完整包](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.9/orca-bot-groups-windows-0.5.0-beta.9-portable-with-node-x64.zip)，完整解压。无需另装 Node.js 或插件。
+2. 保存任务，从系统托盘完全退出 Orca，双击解压目录里的 **`OrcaGroups.exe`**。
+3. 看到「以后点原来的 Orca 图标，也要显示分组吗？」选 **「是」**。Orca 会自动打开，以后照常点原图标。
 
-1. [下载 Windows x64 完整包](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.9/orca-bot-groups-windows-0.5.0-beta.9-portable-with-node-x64.zip)，完整解压。保存任务，从系统托盘完全退出 Orca。
-2. 双击 **`OrcaGroups.exe`**。第一次会问「以后点原来的 Orca 图标，也要显示分组吗？」
-3. 选 **「是」**。以后即使完全退出或重启电脑，也可以点已设置的原图标。无需再到解压目录找启动器。
+选「否」可用便携模式，每次从解压目录启动。[还原图标](docs/guide.md#zip-设置和恢复原图标) · [SHA-256](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.9/orca-bot-groups-windows-0.5.0-beta.9-portable-with-node-x64.zip.sha256) · [校验方法](docs/guide.md#核对下载文件)
 
-选「否」会保留便携模式，每次从解压目录启动。想改主意，双击 `Setup-Shortcuts.cmd` 设置原图标，或用 `Restore-Shortcuts.cmd` 还原。[哪些图标会改](docs/guide.md#zip-设置和恢复原图标) · [SHA-256](https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v0.5.0-beta.9/orca-bot-groups-windows-0.5.0-beta.9-portable-with-node-x64.zip.sha256) · [校验说明](docs/guide.md#核对下载文件)
+### 让 Agent 安装
 
-### 用 npx 一键安装
+把下面这句话发给能操作你电脑的 Agent，例如 Codex 或 Claude Code。
 
-已装 [Node.js 22+](https://nodejs.org/zh-cn/download) 和 [Git](https://git-scm.com/download/win) 时，打开 PowerShell，运行一行命令。[没装 Git 也可以用 npx](docs/guide.md#命令行安装与卸载)。
+```text
+帮我安装 Orca 侧栏分组，配好原图标，我自己重启。
+https://github.com/kkfor30/kk-orca-bot-sidebar/blob/main/INSTALL.md
+```
+
+装好后，从托盘完全退出 Orca，再点原图标。左侧 Bots 下出现 **「按分类」「按设备」** 就生效了。[查看安装说明](INSTALL.md)
+
+<details>
+<summary>习惯用命令行？用 npx 一键安装</summary>
+
+已装 Node.js 22+ 和 Git 的用户可以在 PowerShell 运行以下命令。
 
 ```powershell
 npx --yes github:kkfor30/kk-orca-bot-sidebar install
 ```
 
-命令从 GitHub 取回源码，在本机生成启动器。无需登录 npm 或安装 Orca 插件。它会检查当前用户的桌面、开始菜单和已固定的任务栏图标，只接入指向官方程序的标准快捷方式，保留自定义入口。
+安装后从托盘完全退出 Orca，再点命令提示已设置的图标。[无 Git 安装、更新和卸载](docs/guide.md#命令行安装与卸载)
 
-**保存任务，从托盘完全退出 Orca，再点命令提示已接入的图标。** 看到「按分类」和「按设备」就生效了。只需安装一次，日常点图标即可。[预览改动、更新和卸载](docs/guide.md#命令行安装与卸载)
+</details>
 
 ### 以后怎么更新
 
-从 **v0.5.0-beta.9** 起，独立版会自动检查 GitHub。发现新版时，Bots 列表上方会出现 **更新**。点一下才下载，看到「下次启动生效」就可以继续工作。下次从托盘完全退出 Orca，再点平时的分组入口，新版就会加载。
-
-已经在用 beta.8 或更早版本，需要先用新版 ZIP 或 [npx 更新一次](docs/guide.md#命令行安装与卸载)。插件预览版仍需手动更新。[检查频率、关闭检查和回退](docs/guide.md#侧栏更新)
+独立版从 beta.9 起自动检查更新。点 **「更新」** 才下载，下次完全退出并重开 Orca 后生效。[旧版升级和回退](docs/guide.md#侧栏更新)
 
 ### 用独立资料试用
 
