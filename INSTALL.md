@@ -3,7 +3,7 @@
 为当前 Windows 用户安装侧栏分组，设置原有 Orca 图标。**保留正在运行的 Orca，由用户自己重启。**
 
 1. 确认系统是 Windows x64，且存在 `%LOCALAPPDATA%\Programs\orca\Orca.exe`。如果找不到，请先核实[安装路径](docs/guide.md#第一次启动)，不要改动快捷方式。
-2. 下载 [README 推荐的完整 ZIP 和校验文件](README.md#下载-zip)。文件名以 `-portable-with-node-x64.zip` 和 `.zip.sha256` 结尾，可能是[测试版](https://github.com/kkfor30/kk-orca-bot-sidebar/releases)。[核对 SHA-256](docs/guide.md#核对下载文件)，不一致就停止。
+2. 下载 [README 推荐的完整 ZIP 和校验文件](README.md#方式一-下载-zip)。文件名以 `-portable-with-node-x64.zip` 和 `.zip.sha256` 结尾，可能是[测试版](https://github.com/kkfor30/kk-orca-bot-sidebar/releases)。[核对 SHA-256](docs/guide.md#核对下载文件)，不一致就停止。
 3. 完整解压到新目录，进入含 `OrcaGroups.exe` 的文件夹。在 PowerShell 运行包内安装命令，无需另装 Node.js、Git 或 Orca 插件。
 
 ```powershell
