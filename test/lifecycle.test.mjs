@@ -40,7 +40,7 @@ test('插件进程在删除登记前退出，新进程可在同一窗口内恢�
   assert.equal(gate.granted(owner,version),false)
   gate.close(owner)
 })
-function desktop() {
+function desktop(onUpdate) {
   const client=new EventEmitter(), windows=new Map()
   const add=id=>windows.set(id,{active:false,context:1,down:false})
   const reload=id=>{
@@ -62,14 +62,28 @@ function desktop() {
     let value
     if(exp.startsWith('(function inspectSidebar('))value=win.probe||'ready'
     else if(exp.includes('/* Orca Bot Groups for Windows'))win.active=true
-    else if(exp.includes('?.pulse'))value=win.active?{active:!win.beforePaint&&!win.search,searching:!!win.search,reason:win.reason}:undefined
+    else if(exp.includes('?.pulse'))value=win.active?{active:!win.beforePaint&&!win.search,searching:!!win.search,reason:win.reason,updateRequest:win.request}:undefined
     else if(exp.includes('?.dispose'))win.active=false
     return {result:{value}}
   }
-  const controller=sidebar(client,()=>{})
+  const controller=sidebar(client,()=>{},onUpdate)
   const tick=async (enabled,meta=info)=>{const state=controller.update(enabled,meta);await settled();return state}
   return {add,windows,reload,tick,client}
 }
+test('侧栏只转发本次提示中的版本号，停用后不受理更新',async()=>{
+  const calls=[], d=desktop(version=>calls.push(version))
+  const meta={...info,update:{version:'0.5.0-beta.10',state:'available'}}
+  d.add('a')
+  await d.tick(true,meta)
+  const w=d.windows.get('a')
+  w.request='https://invalid.example'
+  await d.tick(true,meta)
+  assert.deepEqual(calls,[])
+  w.request=meta.update.version
+  await d.tick(true,meta)
+  await d.tick(false,meta)
+  assert.deepEqual(calls,[meta.update.version])
+})
 test('新版本也先检查界面，未展开、原生文件夹和异常列表不注入，结构恢复后自动加载',async()=>{
   const d=desktop(), future={version:'9.99.0',labels:{}}
   d.add('a')

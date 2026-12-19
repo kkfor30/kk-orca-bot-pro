@@ -3,6 +3,7 @@
 /_internal/
 /runtime/
 /isolated-data/
+/.sidebar-updates/
 /shortcut-choice.txt
 *.sha256
 *.bak

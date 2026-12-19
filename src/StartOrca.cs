@@ -11,7 +11,7 @@ using System.Collections.Generic;
 
 [assembly: AssemblyTitle("Orca Bot Groups for Windows")]
 [assembly: AssemblyDescription("Windows community sidebar launcher")]
-[assembly: AssemblyVersion("0.5.0.8")]
+[assembly: AssemblyVersion("0.5.0.9")]
 
 internal static class StartOrca {
 #if PLUGIN
@@ -20,6 +20,10 @@ internal static class StartOrca {
   const bool Companion = false;
 #endif
   static readonly string Folder = AppDomain.CurrentDomain.BaseDirectory;
+  static readonly DirectoryInfo Parent = new DirectoryInfo(Folder).Parent;
+  static bool UpdatedCopy {
+    get { return Parent != null && Parent.Name == ".sidebar-updates" && Parent.Parent != null; }
+  }
   static readonly string Profile = Environment.GetEnvironmentVariable("ORCA_USER_DATA_PATH") ??
       Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "orca");
 
@@ -29,7 +33,7 @@ internal static class StartOrca {
   }
 
   static string FindNode() {
-    string packaged = Path.Combine(Folder,"runtime","node.exe");
+    string packaged = Path.Combine(UpdatedCopy ? Parent.Parent.FullName : Folder,"runtime","node.exe");
     if (File.Exists(packaged)) return packaged;
     foreach (string part in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';')) {
       try {
@@ -397,6 +401,32 @@ internal static class StartOrca {
     return 0;
   }
 
+  // The original shortcut stays put. A cold start can delegate to a verified
+  // standalone copy. The child alone takes the profile mutex and owns Orca.
+  static bool StartUpdate(string node) {
+#if STANDALONE
+    if(UpdatedCopy || !Directory.Exists(Path.Combine(Folder,".sidebar-updates")) ||
+       Environment.GetEnvironmentVariable("KK_SIDEBAR_NO_UPDATE")=="1") return false;
+    try {
+      var select=new ProcessStartInfo(node,"\""+Path.Combine(Folder,@"src\updates.cjs")+"\" --choose") {
+        WorkingDirectory=Folder, UseShellExecute=false, CreateNoWindow=true, RedirectStandardOutput=true
+      };
+      CleanEnvironment(select);
+      using (var probe=Process.Start(select)) {
+        if(!probe.WaitForExit(25000) || probe.ExitCode!=0) return false;
+        string tag=probe.StandardOutput.ReadToEnd();
+        if (!System.Text.RegularExpressions.Regex.IsMatch(tag, @"\Av\d{1,8}\.\d{1,8}\.\d{1,8}(-beta\.\d{1,8})?\z")) return false;
+        string dir=Path.Combine(Folder,".sidebar-updates",tag);
+        var info=new ProcessStartInfo(Path.Combine(dir,"OrcaGroups.exe")) { WorkingDirectory=dir, UseShellExecute=false };
+        CleanEnvironment(info);
+        using (var child=Process.Start(info)) { return child!=null; }
+      }
+    } catch(Exception) { return false; }
+#else
+    return false;
+#endif
+  }
+
   [STAThread]
   static int Main(string[] args) {
     bool check=args.Length==1 && args[0]=="--check";
@@ -423,6 +453,10 @@ internal static class StartOrca {
         return Notice("请使用带运行时的完整包，或安装 Node.js 22 及以上版本。",check);
       if(!File.Exists(Path.Combine(Folder,@"src\compatibility.js")))
         return Notice("兼容检测组件缺失，请完整解压。",check);
+#if STANDALONE
+      if(!File.Exists(Path.Combine(Folder,@"src\updates.cjs")))
+        return Notice("更新组件缺失，请完整解压。",check);
+#endif
       foreach(string file in new[]{"launch.cjs",@"dist\sidebar.js",@"src\windows.cjs",@"src\sidebar.cjs",@"src\runtime-info.cjs",@"plugin\session-gate.cjs","package.json"})
         if(!File.Exists(Path.Combine(Folder,file)))return Notice("启动文件缺失，请完整解压。",check);
       if (check) return CheckPipes(exe,node);
@@ -430,6 +464,7 @@ internal static class StartOrca {
         int result=ConfigureIcons(node,false,setup);
         if(result>=0) return result;
       }
+      if(args.Length==0 && StartUpdate(node)) return 0;
       using (var sha=System.Security.Cryptography.SHA256.Create()) {
         string scope=BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(
           Path.GetFullPath(Profile).TrimEnd('\\').ToUpperInvariant()))).Replace("-","").Substring(0,24);

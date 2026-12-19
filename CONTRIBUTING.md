@@ -2,6 +2,8 @@
 
 使用 Windows、Node.js 22 或更新版本和本机的 .NET Framework C# 编译器。依次运行 `node build.cjs`、`node --test` 和 `.\build-windows.ps1`。不需要下载 npm 依赖。
 
+发布时将同一次构建的 `kk-orca-bot-sidebar-<版本>-update.json.gz` 及其 `.sha256` 与 ZIP 一起上传到 GitHub Release，标签使用 `v<版本>`。没有可校验的专用更新包时，旧客户端不会提示。更新包格式 1 的文件清单在 `src/updates.cjs`，由独立版、npx 和更新构建共用。修改清单时要考虑初装启动器的兼容性。
+
 ## 构建与验证
 
 ```powershell

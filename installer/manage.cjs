@@ -6,6 +6,7 @@ const {spawnSync} = require('node:child_process')
 const shortcuts = require('./shortcuts.cjs')
 
 const {buildApp, payload} = require('./build.cjs')
+const {choose, clean} = require('../src/updates.cjs')
 const sha = data => createHash('sha256').update(data).digest('hex')
 const same = (a, b) => !!a && path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase()
 const regular = file => fs.lstatSync(file, {throwIfNoEntry: false})?.isFile()
@@ -124,6 +125,8 @@ function manage(action, {dirs, dryRun = false, log = console.log, zip = null}) {
   if (action === 'status') {
     log((ready ? '找到 Orca  ' : '未找到 Orca  ') + orca)
     log(state ? '已安装 ' + state.version + '  ' + launcher : '尚未设置原图标')
+    const update = state && choose(app, state.version, () => true)
+    if (update) log('下次启动优先使用侧栏 v' + update + '，启动自检失败时沿用旧版。')
     const expected = state?.bundled ? [...payload, ...runtime] : payload
     if (state && !expected.every(f => regular(path.join(app, f)))) log('文件不完整，请重新运行安装程序。')
     planLinks(dirs, paths, state, action, launcher, log)
@@ -188,8 +191,10 @@ function manage(action, {dirs, dryRun = false, log = console.log, zip = null}) {
       if (!remove) fs.mkdirSync(path.dirname(file), {recursive: true})
       apply(file, remove ? null : fs.readFileSync(path.join(zip || stage, name)), digest(file))
     }
-    if (remove) apply(manifest, null, previous)
-    else applyLinks()
+    if (remove) {
+      apply(manifest, null, previous)
+      try { clean(app) } catch { log('部分更新缓存仍被占用，已保留。') }
+    } else applyLinks()
   } catch (err) {
     let incomplete = false
     for (const rollback of undo.reverse()) {

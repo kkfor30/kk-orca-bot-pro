@@ -25,7 +25,7 @@ jobs:
         run: |
           $package = (npm.cmd pack --json --ignore-scripts --pack-destination $env:RUNNER_TEMP | ConvertFrom-Json)[0]
           $files = $package.files.path
-          foreach ($required in @('installer/cli.cjs','installer/build.cjs','installer/Shortcuts.cs','src/StartOrca.cs','src/renderer.js','plugin/session-gate.cjs')) {
+          foreach ($required in @('installer/cli.cjs','installer/build.cjs','installer/Shortcuts.cs','src/StartOrca.cs','src/updates.cjs','src/renderer.js','plugin/session-gate.cjs')) {
             if ($required -notin $files) { throw "Missing $required" }
           }
           $archive = Join-Path $env:RUNNER_TEMP $package.filename
@@ -38,7 +38,9 @@ jobs:
         run: |
           $zips = @(Get-ChildItem -LiteralPath release -Filter '*.zip')
           if ($zips.Count -ne 3) { throw 'Expected two application packages and one source archive.' }
-          foreach ($zip in $zips) {
+          $update = @(Get-ChildItem -LiteralPath release -Filter '*-update.json.gz')
+          if ($update.Count -ne 1) { throw 'Expected one standalone update.' }
+          foreach ($zip in ($zips + $update)) {
             $expected = (Get-Content -LiteralPath ($zip.FullName + '.sha256') -Raw).Split(' ')[0]
             if ((Get-FileHash -LiteralPath $zip.FullName -Algorithm SHA256).Hash -ne $expected) { throw "Bad checksum for $zip" }
           }

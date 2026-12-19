@@ -42,6 +42,7 @@ var renaming = null // group id being renamed inline
 var drag = null
 var knownEntries = {}
 var runtime = {version:'',labels:{}}
+var updateRequest = '', dismissedVersion = ''
 var viewKey = STORE_KEY + '.sidebarView'
 var foldKey = STORE_KEY + '.deviceFolds'
 var byDevice = false
@@ -253,6 +254,12 @@ var STATIC_CSS = [
   '.obg-views button{justify-content:center;padding:2px 8px;line-height:18px;min-width:0}',
   '.obg-views button[aria-pressed=true]{background:var(--background);color:var(--foreground);font-weight:550;box-shadow:0 1px 3px #1723391a,0 0 0 1px #17233908}',
   '.obg-tools button:focus-visible{outline:1px solid var(--ring);outline-offset:1px}',
+  'body.obg-on [data-obg-c]>.obg-tools:has(.obg-update){flex-wrap:wrap}',
+  '.obg-update{flex:1 0 100%;min-width:0;display:flex;gap:5px;align-items:center;color:var(--muted-foreground);font-size:12px;line-height:16px}',
+  '.obg-update span{flex:1;min-width:0;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}',
+  '.obg-update .obg-download{color:var(--foreground);font-weight:550;background:var(--accent);padding:2px 9px}',
+  '.obg-update .obg-download:hover{box-shadow:inset 0 0 0 1px var(--ring)}',
+  '.obg-update .obg-later{font-size:15px;padding:2px 5px}',
   '.obg-tools .obg-create .obg-ic,.obg-h-row .obg-host-icon{width:14px;height:14px}',
   '.obg-h-row .obg-host-icon{color:var(--muted-foreground);margin:0 2px}',
   '@container obgbar (max-width:270px){.obg-create .obg-create-text{display:none}}',
@@ -411,6 +418,36 @@ function detach() {
   container = null
 }
 
+function showUpdate(bar) {
+  const update = runtime.update
+  const old = bar.querySelector('.obg-update')
+  if (!update || dismissedVersion === update.version) return old?.remove()
+  const {version, state} = update
+  const key = version + '-' + state
+  if (old?.dataset.state === key) return
+  const label = {available:'侧栏新版 v' + version, downloading:'正在下载并校验…',
+    ready:'v' + version + ' 下次启动生效', error:'更新未完成，已保留原版'}[state]
+  const row = el('div', {class:'obg-update','data-state':key}, [
+    el('span',{text:label,role:'status',title:state === 'ready' ? '从托盘完全退出 Orca，下次从分组入口启动即可' : label})
+  ])
+  if (state === 'available' || state === 'error') {
+    row.appendChild(el('button',{type:'button',class:'obg-download',text:state === 'error' ? '重试' : '更新',
+      title:'从 GitHub 下载并校验 v' + version + '，下次启动时生效，不中断当前会话',
+      onclick:event=>{
+        if (!event.isTrusted || disposed || !row.isConnected || runtime.update?.version !== version ||
+            runtime.update?.state !== state) return
+        event.stopPropagation()
+        updateRequest = version
+      }}))
+  }
+  if (state !== 'downloading') {
+    row.appendChild(el('button',{type:'button',class:'obg-later',text:'×',title:'本次不再提示','aria-label':'关闭更新提示',
+      onclick:()=>{dismissedVersion = version; row.remove()}}))
+  }
+  if (old) old.replaceWith(row)
+  else bar.appendChild(row)
+}
+
 function addControls(body) {
   var bar = body.querySelector(':scope > .obg-tools')
   if (!bar) {
@@ -426,6 +463,7 @@ function addControls(body) {
     body.appendChild(bar)
   }
   toggleAttr(body,'data-obg-devices',byDevice)
+  showUpdate(bar)
   bar.querySelector('[data-obg-view=category]').setAttribute('aria-pressed',String(!byDevice))
   bar.querySelector('[data-obg-view=device]').setAttribute('aria-pressed',String(byDevice))
 }
@@ -1092,12 +1130,14 @@ window.__orcaBotGroups = {
         if (!checkSidebarLayout(container, lastLayout, getComputedStyle)) pauseSidebar('render')
       } catch (_) { pauseSidebar('render') }
     }
-    return { active: !!container && container === verified && document.body.classList.contains('obg-on'),
+    const request = updateRequest
+    updateRequest = ''
+    return { updateRequest:request, active: !!container && container === verified && document.body.classList.contains('obg-on'),
       searching: searching(), reason: pausedReason }
   },
   setRuntime: function(info) {
     runtime = info
-    if (byDevice) queueSync()
+    queueSync()
     if(dialog) dialog.refresh()
   },
   exportConfig: function () { return JSON.parse(JSON.stringify(cfg)) },

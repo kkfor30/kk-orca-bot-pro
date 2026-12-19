@@ -51,12 +51,24 @@ npx --yes https://codeload.github.com/kkfor30/kk-orca-bot-sidebar/tar.gz/refs/he
 - 卸载会移除自动创建且未改动的快捷方式，按原文件还原接管的入口，保留账号、会话、分组布局和使用日志。只解压过的便携版和其他自定义启动器需单独管理。
 - 安装或更新时，安装器使用 Windows 自带的 .NET Framework 编译器。若电脑缺少该组件、无法访问 GitHub 仓库，或 Orca 使用自定义安装位置，请用 [ZIP 版](../README.md#下载-zip)。
 
+## 侧栏更新
+
+使用 **v0.5.0-beta.9** 或更高版本的独立版时，ZIP 便携运行、ZIP 接入原图标、npx 安装都支持侧栏更新。beta.8 及更早的入口需要先手动升级一次。旧 ZIP 用户可完整解压新 ZIP，运行新版 `OrcaGroups.exe` 再选「是」。仅便携使用时，今后改从新目录启动即可。
+
+1. 侧栏启用后查询一次 GitHub Releases，持续运行时每 12 小时再查。断网时保留现有分组，1 小时后重试。测试版能收到后续 beta 和正式版，正式版只接收正式版。
+2. 有新版时点 **更新** 才会下载。点 **×** 可在当前窗口暂时收起提示。只下载侧栏和启动器，继续使用已有的 Node.js。下载、校验或自检失败会显示「重试」。
+3. 出现「下次启动生效」后，等方便时从托盘完全退出 Orca，再点已接入的图标或原便携版入口。只关闭窗口、重新打开会话或应用内重启都不保证切换版本。在「管理分类」的备份菜单中可核对侧栏版本。
+
+更新目录是当前启动器旁的 `.sidebar-updates`。设置过原图标时，默认在 `%LOCALAPPDATA%\kk-orca-bot-sidebar\app` 下。文件损坏或启动自检失败时，启动器会尝试上一份可用更新，最后使用初装版。若要手动回退，完全退出后把该目录中对应的 `v版本号` 文件夹移到别处，保留原启动器和分类数据。
+
+如需暂时禁用联网检查和已下载版本，可在 PowerShell 中设置 `$env:KK_SIDEBAR_NO_UPDATE='1'`，再从同一窗口运行初装版 `.\OrcaGroups.exe`。关闭该终端即可恢复默认设置。独立资料试用脚本默认关闭更新。插件预览版涉及单独安装的 Orca 插件，需要手动配套更新。
+
 ## 核对下载文件
 
 先确认来源。下载同名 ZIP 和 `.zip.sha256` 到同一目录，打开 PowerShell，将下方的文件名改成实际下载的文件名。
 
 ```powershell
-$file = 'orca-bot-groups-windows-0.5.0-beta.8-portable-with-node-x64.zip'
+$file = 'orca-bot-groups-windows-0.5.0-beta.9-portable-with-node-x64.zip'
 $expected = ((Get-Content -LiteralPath "$file.sha256" -Raw) -split '\s+')[0]
 if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $expected) {
     throw 'SHA-256 mismatch'

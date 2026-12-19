@@ -31,6 +31,7 @@ foreach ($key in @('SystemRoot','WINDIR','SystemDrive','ComSpec','PATH','PATHEXT
 }
 $vars['ORCA_GROUPS_EXE'] = $OrcaExe
 $vars['ORCA_USER_DATA_PATH'] = $profileDir
+$vars['KK_SIDEBAR_NO_UPDATE'] = '1'
 $vars['HOME'] = $testHome
 $vars['USERPROFILE'] = $testHome
 $vars['APPDATA'] = Join-Path $testHome 'AppData\Roaming'
