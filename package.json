@@ -1,18 +1,18 @@
 {
-  "name": "kk-orca-bot-sidebar",
-  "version": "1.0.0-beta.1",
+  "name": "kk-orca-bot-pro",
+  "version": "1.0.0-beta.5",
   "private": true,
-  "description": "在 Windows 版 Orca 的侧栏里，把常用的 Bot 和群聊一起置顶，其余按项目分、按设备找。",
+  "description": "给 Windows 版 Orca 的 Bots 左栏补上置顶、隐藏、按设备查看和批量整理。",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kkfor30/kk-orca-bot-sidebar.git"
+    "url": "git+https://github.com/kkfor30/kk-orca-bot-pro.git"
   },
-  "homepage": "https://github.com/kkfor30/kk-orca-bot-sidebar#readme",
-  "bugs": "https://github.com/kkfor30/kk-orca-bot-sidebar/issues",
+  "homepage": "https://github.com/kkfor30/kk-orca-bot-pro#readme",
+  "bugs": "https://github.com/kkfor30/kk-orca-bot-pro/issues",
   "type": "commonjs",
   "bin": {
-    "kk-orca-bot-sidebar": "installer/cli.cjs"
+    "kk-orca-bot-pro": "installer/cli.cjs"
   },
   "files": [
     "installer/cli.cjs",

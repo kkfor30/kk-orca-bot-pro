@@ -226,7 +226,7 @@ function manage(action, {dirs, dryRun = false, log = console.log, zip = null}) {
     try { fs.rmdirSync(root) } catch {}
     for (const file of temps) if (fs.existsSync(file)) log('临时文件仍被占用，可稍后删除  ' + file)
   }
-  if (remove) log('已卸载。保留 Orca、账号和分组布局。')
+  if (remove) log('已卸载。保留 Orca、账号和文件夹。')
   else log('安装完成。保存任务并从托盘完全退出 Orca，再从已接入的快捷方式打开。\n启动器  ' + launcher)
 }
 module.exports = {manage, locations, payload}

@@ -5,12 +5,12 @@ const {userFolders} = require('./shortcuts.cjs')
 const {version} = require('../package.json')
 const [action, ...options] = process.argv.slice(2)
 const help = [
-  'kk-orca-bot-sidebar ' + version + ' · Windows · Node.js 22+',
-  'npx.cmd --yes github:kkfor30/kk-orca-bot-sidebar <命令> [--dry-run]',
+  'kk-orca-bot-pro ' + version + ' · Windows · Node.js 22+',
+  'npx.cmd --yes github:kkfor30/kk-orca-bot-pro <命令> [--dry-run]',
   '  install     安装并备份当前用户的 Orca 快捷方式',
-  '  update      更新分组组件，保留自定义入口',
+  '  update      更新左栏工具，保留自定义入口',
   '  status      查看版本、安装位置与快捷方式',
-  '  uninstall   恢复未被改动的原入口，保留分组布局',
+  '  uninstall   恢复未被改动的原入口，保留文件夹',
   '  --dry-run   仅预览将要进行的操作',
   '安装和卸载不会自动关闭或打开 Orca。'
 ].join('\n')

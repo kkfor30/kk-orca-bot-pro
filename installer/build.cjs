@@ -20,7 +20,7 @@ function buildApp(stage) {
   fs.writeFileSync(path.join(stage, 'package.json'), JSON.stringify({name, version, private: true, type: 'commonjs'}))
   require('../build.cjs')(stage)
   execFileSync(compiler, [
-    '/nologo', '/target:winexe', '/optimize+', '/codepage:65001', '/define:STANDALONE',
+    '/nologo', '/target:winexe', '/optimize+', '/codepage:65001',
     '/reference:System.Windows.Forms.dll', '/reference:System.Web.Extensions.dll',
     '/out:OrcaGroups.exe', path.join(__dirname, '..', 'src', 'StartOrca.cs')
   ], {cwd: stage, windowsHide: true, timeout: 30000})

@@ -11,7 +11,7 @@ const probe = '(' + inspectSidebar.toString() + ')(document).state'
 // Check again inside the installation call in case the workbench changed
 // between the read-only probe and evaluating the bundle.
 const install = '(()=>{const state='+probe+';if(state!=="ready" || window.__orcaBotGroups)return state==="ready"?"occupied":state;return ('+code.trim().replace(/;$/,'')+'\n)})()'
-const paused = ['native','occupied','incompatible','layout','render','missing']
+const paused = ['old','occupied','incompatible','layout','render','missing']
 
 // Only keep targets of the installed main workbench. A failed operation on one
 // window must never block another window or turn a pending transition into success.
@@ -107,7 +107,7 @@ function sidebar(client, log, onUpdate) {
       if(!current())return
       view.state=status.reason
       // A failed paint must not repeatedly take over the same page.
-      if(view.state==='render')view.next=Infinity
+      if(view.state==='render' || view.state==='old')view.next=Infinity
       if(view.state==='incompatible')view.next=Date.now()+2500
       return
     }
@@ -123,7 +123,7 @@ function sidebar(client, log, onUpdate) {
     const before=view.state
     view.state=status?.searching?'searching':status?.active?'active':'waiting'
     view.failures=0
-    if(view.state==='active' && before!=='active' && before!=='searching')log('左栏结构及渲染检查通过，分组已启用')
+    if(view.state==='active' && before!=='active' && before!=='searching')log('检查通过，左栏工具已启用')
   }
   function schedule(view){
     if(view.busy||view.next>Date.now()||client.closed)return

@@ -6,6 +6,7 @@ var OBG_MODEL = (function () {
 
   var UNGROUPED = '__ungrouped'
   var PINNED = '__pinned'
+  var LOOSE = '不在文件夹'
   var CONFIG_VERSION = 1
 
   var PALETTE = ['#397add', '#d77b24', '#189979', '#9761d5', '#c84976', '#5e758b']
@@ -39,7 +40,7 @@ var OBG_MODEL = (function () {
     if (Array.isArray(raw.groups)) {
       raw.groups.forEach(function (g) {
         if (!isPlainObject(g) || typeof g.id !== 'string' || !g.id || !/^g-[A-Za-z0-9-]{1,80}$/.test(g.id) || seen[g.id]) return
-        var name = typeof g.name === 'string' && g.name.trim() ? g.name.trim().slice(0, 40) : '未命名分组'
+        var name = typeof g.name === 'string' && g.name.trim() ? g.name.trim().slice(0, 40) : '未命名文件夹'
         seen[g.id] = true
         cfg.groups.push({ id: g.id, name: name, color: colorFor(g.color,cfg.groups.length) })
       })
@@ -101,7 +102,7 @@ var OBG_MODEL = (function () {
   // Bots without a saved position come after the saved ones, in Orca's order.
   function layout(cfg, entries, includeHidden) {
     var buckets = {}
-    var groups = cfg.groups.concat([{ id: UNGROUPED, name: '未分组' }])
+    var groups = cfg.groups.concat([{ id: UNGROUPED, name: LOOSE }])
     groups.forEach(function (g) { buckets[g.id] = [] })
     entries.forEach(function (e) {
       if (includeHidden || !cfg.hidden || cfg.hidden[e.key] !== true) buckets[groupOf(cfg, e.key)].push(e)
@@ -122,115 +123,29 @@ var OBG_MODEL = (function () {
           name: g.name,
           color: g.color,
           builtin: g.id === UNGROUPED,
-          collapsed: cfg.collapsed[g.id] === true,
           bots: bots
         }
       })
       .filter(function (g) {
-        // 「未分组」只在有 Bot 时出现；自建分组即使为空也显示，方便拖入。
+        // 「不在文件夹」只在有 Bot 时出现；自建文件夹即使为空也显示，方便移入。
         return !g.builtin || g.bots.length > 0 || !cfg.groups.length
       })
   }
 
-  // Project the existing layout onto host identities. A folded category still
-  // contributes members, whereas hidden entries have already been filtered out.
-  function deviceLayout(categories, folded) {
-    const devices = new Map()
-    for (const category of categories) for (const entry of category.bots) {
-      const prefix = entry.rawKey.split('/')[0]
-      const native = prefix === 'local' || prefix.startsWith('runtime:') || prefix.startsWith('ssh:')
-      const id = 'device:' + (native ? prefix : 'label:' + (entry.host || ''))
-      if (!devices.has(id)) {
-        devices.set(id, { id, name:entry.host || '未识别设备', device:true, builtin:true,
-          collapsed:folded.has(id), bots:[] })
-      }
-      devices.get(id).bots.push(entry)
-    }
-    const groups = [...devices.values()]
-    const { compare } = new Intl.Collator('zh-CN', { numeric:true, sensitivity:'accent' })
-    groups.sort((a,b) => compare(a.name,b.name) || a.id.localeCompare(b.id))
-    // Two paired hosts can have the same display name, especially before
-    // the CLI has returned their aliases. Never combine their fold states.
-    const seen = new Map()
-    for (const group of groups) {
-      const n = (seen.get(group.name) || 0) + 1
-      seen.set(group.name, n)
-      if (n > 1) group.name += ' · ' + n
-    }
-    return groups
-  }
-
-  // Pinning changes the sidebar projection only. The manager and drag/drop
-  // still see the original categories, including each pinned item's position.
-  function sidebarLayout(cfg, entries, deviceFolds) {
-    const categories = layout(cfg, entries)
-    const groups = deviceFolds ? deviceLayout(categories, deviceFolds) : categories
-    if (!cfg.pinned.length) return groups
-    const visible = new Map(groups.flatMap(g => g.bots.map(b => [b.key, b])))
-    const pins = cfg.pinned.map(key => visible.get(key)).filter(Boolean)
-    if (!pins.length) return groups
-    const moved = new Set(pins)
-    for (const group of groups) {
-      const count = group.bots.length
-      group.bots = group.bots.filter(b => !moved.has(b))
-      group.allPinned = count > 0 && !group.bots.length
-    }
-    return [{ id:PINNED, name:'已置顶', builtin:true, pinned:true,
-      collapsed:cfg.collapsed[PINNED] === true, bots:pins },
-      ...groups.filter(g => !g.builtin || g.bots.length)]
-  }
-
-  function setPinned(cfg, key, enabled, beforeKey) {
+  function setPinned(cfg, key, enabled) {
     const next = clone(cfg)
-    if (enabled && beforeKey === key) return next
     next.pinned = next.pinned.filter(k => k !== key)
-    if (enabled) {
-      const index = beforeKey === undefined ? 0 : next.pinned.indexOf(beforeKey)
-      next.pinned.splice(index < 0 ? next.pinned.length : index, 0, key)
-    }
+    if (enabled) next.pinned.unshift(key)
     if (enabled || !next.pinned.length) delete next.collapsed[PINNED]
     return next
   }
 
   // Only rearrange the manager's view. Stable ties keep the user's layout order.
   function managerOrder(members, mode) {
-    const rows = members.slice()
-    if (mode === 'native') return rows.sort((a, b) => a.index - b.index)
-    if (mode === 'attention') return rows.sort((a, b) => Number(!!b.attention) - Number(!!a.attention))
-    if (mode !== 'device' && mode !== 'name') return rows
     const { compare } = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'accent' })
-    if (mode === 'name') return rows.sort((a, b) => compare(a.displayName, b.displayName))
-    return rows.sort((a, b) => Number(!a.host) - Number(!b.host) || compare(a.host || '', b.host || ''))
-  }
-
-  // Flat display order, as the sidebar shows it.
-  function displayOrder(groups) {
-    var out = []
-    groups.forEach(function (g) {
-      g.bots.forEach(function (b) {
-        out.push({ key: b.key, groupId: g.id, hidden: g.collapsed })
-      })
-    })
-    return out
-  }
-
-  // ⌘↑/⌘↓: the neighbour among visible bots. Collapsed groups are skipped.
-  // When the current bot sits in a collapsed group, its position still anchors the step.
-  // Returns { target: key } | { boundary: true } | { none: true }.
-  function neighbour(groups, currentKey, direction) {
-    var flat = displayOrder(groups)
-    var visible = flat.filter(function (r) { return !r.hidden })
-    if (visible.length === 0) return { none: true }
-    var pos = -1
-    for (var i = 0; i < flat.length; i++) if (flat[i].key === currentKey) pos = i
-    if (pos === -1) {
-      return { target: (direction === 'up' ? visible[visible.length - 1] : visible[0]).key }
-    }
-    var step = direction === 'up' ? -1 : 1
-    for (var j = pos + step; j >= 0 && j < flat.length; j += step) {
-      if (!flat[j].hidden) return { target: flat[j].key }
-    }
-    return { boundary: true }
+    if (mode === 'name') return members.slice().sort((a, b) => compare(a.displayName, b.displayName))
+    if (mode === 'device') return members.slice().sort((a, b) => Number(!a.host) - Number(!b.host) || compare(a.host || '', b.host || ''))
+    return members.slice()
   }
 
   function writeOrder(next, groups) {
@@ -240,10 +155,9 @@ var OBG_MODEL = (function () {
     })
   }
 
-  // Moves a bot into group `toGroup` before bot `beforeKey` (null = end of group).
-  function moveBot(cfg, entries, key, toGroup, beforeKey) {
+  // Moves a bot to the end of group `toGroup`.
+  function moveBot(cfg, entries, key, toGroup) {
     var next = clone(cfg)
-    if (beforeKey === key && groupOf(cfg, key) === toGroup) return next
     var groups = layout(next, entries, true)
     if (toGroup !== UNGROUPED && !next.groups.some(function (g) { return g.id === toGroup })) return next
     if (!groups.some(function (g) { return g.id === toGroup })) {
@@ -258,10 +172,7 @@ var OBG_MODEL = (function () {
     })
     if (!moving) return next
     groups.forEach(function (g) {
-      if (g.id !== toGroup) return
-      var at = beforeKey ? g.bots.map(function (b) { return b.key }).indexOf(beforeKey) : -1
-      if (at === -1) g.bots.push(moving)
-      else g.bots.splice(at, 0, moving)
+      if (g.id === toGroup) g.bots.push(moving)
     })
     if (toGroup === UNGROUPED) delete next.assign[key]
     else next.assign[key] = toGroup
@@ -273,48 +184,11 @@ var OBG_MODEL = (function () {
     return 'g-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
   }
 
-  function addGroup(cfg, name, id, color) {
+  function addGroup(cfg, name, id) {
     var next = clone(cfg)
     var clean = String(name || '').trim().slice(0, 40)
     if (!clean) return next
-    next.groups.push({ id: id || newId(), name: clean, color: colorFor(color,next.groups.length) })
-    return next
-  }
-
-  function renameGroup(cfg, id, name) {
-    var next = clone(cfg)
-    var clean = String(name || '').trim().slice(0, 40)
-    if (!clean) return next
-    next.groups.forEach(function (g) { if (g.id === id) g.name = clean })
-    return next
-  }
-
-  // Deleting a group sends its bots to 未分组; the bots themselves are untouched.
-  function deleteGroup(cfg, id) {
-    var next = clone(cfg)
-    next.groups = next.groups.filter(function (g) { return g.id !== id })
-    Object.keys(next.assign).forEach(function (k) { if (next.assign[k] === id) delete next.assign[k] })
-    var moved = next.order[id] || []
-    delete next.order[id]
-    delete next.collapsed[id]
-    next.order[UNGROUPED] = (next.order[UNGROUPED] || []).concat(moved)
-    return next
-  }
-
-  function moveGroup(cfg, id, delta) {
-    var next = clone(cfg)
-    var i = next.groups.map(function (g) { return g.id }).indexOf(id)
-    var j = i + delta
-    if (i === -1 || j < 0 || j >= next.groups.length) return next
-    var g = next.groups.splice(i, 1)[0]
-    next.groups.splice(j, 0, g)
-    return next
-  }
-
-  function setColor(cfg, id, color) {
-    var next = clone(cfg)
-    var g = next.groups.find(group => group.id === id)
-    if (g && typeof color === 'string' && /^#[a-f0-9]{6}$/i.test(color)) g.color = color
+    next.groups.push({ id: id || newId(), name: clean, color: colorFor(null,next.groups.length) })
     return next
   }
 
@@ -335,24 +209,16 @@ var OBG_MODEL = (function () {
   return {
     UNGROUPED: UNGROUPED,
     PINNED: PINNED,
-    sidebarLayout: sidebarLayout,
+    LOOSE: LOOSE,
     setPinned: setPinned,
     emptyConfig: emptyConfig,
     normalizeConfig: normalizeConfig,
-    PALETTE: PALETTE,
-    setColor: setColor,
     includeOffline: includeOffline,
     groupOf: groupOf,
     layout: layout,
-    deviceLayout: deviceLayout,
     managerOrder: managerOrder,
-    displayOrder: displayOrder,
-    neighbour: neighbour,
     moveBot: moveBot,
     addGroup: addGroup,
-    renameGroup: renameGroup,
-    deleteGroup: deleteGroup,
-    moveGroup: moveGroup,
     setCollapsed: setCollapsed,
     setHidden: setHidden
   }

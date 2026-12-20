@@ -11,10 +11,10 @@ const {candidate, updater, cache, stage, choose, pack, clean, payload} = require
 const beta = '0.5.0-beta.9'
 const next = '0.5.0-beta.10'
 function release(version, bytes = Buffer.from('test')) {
-  const name = 'kk-orca-bot-sidebar-'+version+'-update.json.gz'
+  const name = 'kk-orca-bot-pro-'+version+'-update.json.gz'
   return {draft:false,prerelease:version.includes('-'),tag_name:'v'+version,assets:[{
     name, size:bytes.length, state:'uploaded', digest:'sha256:'+createHash('sha256').update(bytes).digest('hex'),
-    browser_download_url:'https://github.com/kkfor30/kk-orca-bot-sidebar/releases/download/v'+version+'/'+name
+    browser_download_url:'https://github.com/kkfor30/kk-orca-bot-pro/releases/download/v'+version+'/'+name
   }]}
 }
 function rootOf(t) {
@@ -28,7 +28,7 @@ function artifact(root, version) {
   for (const file of payload) {
     const target = path.join(root,file)
     fs.mkdirSync(path.dirname(target),{recursive:true})
-    fs.writeFileSync(target,file === 'package.json' ? JSON.stringify({name:'kk-orca-bot-sidebar',version}) : 'fixture '+version)
+    fs.writeFileSync(target,file === 'package.json' ? JSON.stringify({name:'kk-orca-bot-pro',version}) : 'fixture '+version)
   }
   return pack(root).bytes
 }
@@ -120,4 +120,22 @@ test('损坏、篡改路径或自检失败不切换，后续启动优先最近�
   assert.equal(choose(root,beta,()=>true),'')
   assert.equal(fs.readFileSync(path.join(root,cache,'user.txt'),'utf8'),'keep')
   assert.equal(fs.readFileSync(path.join(root,'launch.cjs'),'utf8'),'fixture '+later)
+})
+test('自检后的程序被短暂占用时稍后再试，其他错误立即停止，都不留残余文件',async t=>{
+  const root=rootOf(t), source=rootOf(t), rename=fs.renameSync
+  artifact(source,next)
+  const data=pack(source).bytes
+  let code='EPERM', tries=0
+  t.mock.method(fs,'renameSync',(from,to)=>{
+    if(to.endsWith('v'+next) && (code!=='EPERM' || ++tries<3))throw Object.assign(Error(code),{code})
+    return rename(from,to)
+  })
+  const install=()=>stage(root,candidate([release(next,data)],beta),data,()=>true)
+  code='ENOSPC'
+  await assert.rejects(install,{code})
+  assert.deepEqual(fs.readdirSync(path.join(root,cache)),[])
+  code='EPERM'
+  await install()
+  assert.equal(tries,3)
+  assert.deepEqual(fs.readdirSync(path.join(root,cache)),['v'+next])
 })

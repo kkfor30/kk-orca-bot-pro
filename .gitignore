@@ -13,10 +13,7 @@
 *.key
 orca-sidebar-*.json
 orca-runtime*.json
-sidebar-groups-runtime/
-roster.json
 /OrcaGroups.exe
-/OrcaGroupsPlugin.exe
 *.log
 *.pdb
 *.zip
