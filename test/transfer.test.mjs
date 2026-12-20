@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import M from '../src/model.js'
 import transfer from '../src/transfer.js'
-import {hostLabels} from '../src/runtime-info.cjs'
 
 const id='ad6b62aa-4502-49d4-8116-b4d7c01fd1b4'
 const old='runtime:studio/'+id
@@ -10,7 +9,7 @@ const local='local/'+id
 const sample=()=>{
   let c=M.addGroup(M.emptyConfig(),'研究','g-study')
   const rows=[{key:old,index:0,name:'private role'},{key:'local/offline',index:1}]
-  c=M.moveBot(c,rows,old,'g-study',null)
+  c=M.moveBot(c,rows,old,'g-study')
   c=M.setHidden(c,old,true)
   return M.setCollapsed(c,'g-study',true)
 }
@@ -40,16 +39,13 @@ test('损坏、未知版本、自带无效键的备份不会覆盖分类',()=>{
     assert.throws(()=>transfer.unpack(bad,M,[]))
   }
 })
-test('旧版分类预设迁入公开版时保留排序和隐藏，不按别名绑定',()=>{
-  const raw=transfer.pack({...sample(),seeded:true}).replaceAll('g-study','legacy-one').replaceAll(old,id)
-  const {config}=transfer.unpack(raw,M,[{key:local,name:'任意名称'}])
-  const gid=config.groups[0].id
-  assert.equal(config.assign[local],gid)
-  assert.equal(config.hidden[local],true)
-  assert.equal(config.collapsed[gid],true)
-  assert.deepEqual(config.order[gid],[local])
-})
-test('设备由 Orca 设备记录解析，无需截取 Bot 名字',()=>{
-  const labels=hostLabels([{kind:'local',id:'local',machineName:'desk'},{kind:'environment',id:'wsl:lab',name:'studio'},{kind:'ssh',id:'example',name:'station'}])
-  assert.deepEqual({...labels},{local:'desk','runtime:wsl%3Alab':'studio','ssh:example':'station'})
+test('置顶也能跨设备恢复，兼容没有置顶字段的旧备份，重复的置顶项视为损坏',()=>{
+  const {pinned,...older}=M.emptyConfig()
+  assert.deepEqual(transfer.unpack(transfer.pack(older),M,[]).config.pinned,[])
+  const pins=M.setCollapsed(M.setPinned(M.emptyConfig(),old,true),M.PINNED,true)
+  const {config,matched}=transfer.unpack(transfer.pack(pins),M,[{key:local}])
+  assert.equal(matched,1)
+  assert.deepEqual(config.pinned,[local])
+  assert.equal(config.collapsed[M.PINNED],true)
+  assert.throws(()=>transfer.unpack(transfer.pack({...pins,pinned:['dup','dup']}),M,[]))
 })

@@ -1,27 +1,30 @@
 # 参与开发
 
-使用 Windows、Node.js 22 或更新版本和本机的 .NET Framework C# 编译器。按下方命令构建和测试。不需要下载 npm 依赖。
-
-发布时将同一次构建的 `kk-orca-bot-sidebar-<版本>-update.json.gz` 及其 `.sha256` 与 ZIP 一起上传到 GitHub Release，标签使用 `v<版本>`。没有可校验的专用更新包时，旧客户端不会提示。更新包格式 1 的文件清单在 `src/updates.cjs`，由独立版、npx 和更新构建共用。修改清单时要考虑初装启动器的兼容性。
-
-## 构建与验证
+需要 Windows、Node.js 22+ 和系统自带的 .NET Framework C# 编译器，没有 npm 依赖。
 
 ```powershell
-node build.cjs
-node --test
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-windows.ps1
+node --test
 ```
 
-构建产物写入 `release`。在已有 Orca 的 Windows 上，可以用 `.\OrcaGroups.exe --check` 及 `.\OrcaGroupsPlugin.exe --check` 做依赖和匿名管道自检，使用 `Start-Process -Wait -PassThru` 检查退出码是否为 0。自检不启动 Orca。真实试用请运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Try-Isolated.ps1`，若要验证插件开关可加 `-Plugin`。请勿直接运行 `launch.cjs`。
+产物在 `release`。测试只使用临时目录和模拟的 Orca，不会动真实快捷方式。想看真实效果，运行 `Try-Isolated.ps1`，它使用独立资料。不要直接运行 `launch.cjs`。
 
-需要附带运行时时，用来自 Node.js 官方 Windows 发行包且经过校验的 `node.exe` 和同目录 `LICENSE`，将其目录放在本次 PowerShell 进程 PATH 的最前面，给上面的构建命令加 `-WithRuntime`。脚本会按该运行时架构命名压缩包，并为每个包生成 SHA-256 校验文件。
+| 位置 | 内容 |
+| --- | --- |
+| `src/folders.js` `src/model.js` | 在 Orca 文件夹和本工具的布局之间转换，纯函数 |
+| `src/renderer.js` `src/manager.js` | 左栏按钮和管理面板 |
+| `src/compatibility.js` | 识别 Orca 的左栏结构 |
+| `src/StartOrca.cs` `launch.cjs` `src/sidebar.cjs` | 启动 Orca、建立管道、注入界面 |
+| `src/updates.cjs` `installer/` | 更新和安装 |
+
+更新包的文件清单在 `src/updates.cjs`。已安装的旧版会按同一份清单校验，增删文件会让它们无法更新。
 
 ## 提交改动
 
-GitHub 的 npx 入口是 `installer/cli.cjs`，项目保留 `private: true`，无需发布到 npm。可用 `node installer/cli.cjs install --dry-run` 预览。安装器测试在临时目录创建空的模拟客户端和真实 Windows 快捷方式，只对临时目录执行安装、升级、卸载和回滚。快捷方式由 `installer/Shortcuts.cs` 调用 Windows 的 Unicode 接口处理。新增启动器依赖时同步更新 `installer/build.cjs` 与 `build-windows.ps1` 的文件列表。
+从 `main` 建分支，在 Pull Request 里写明现象、做法和验证结果。改动界面时附上演示数据的截图，并写明 Windows 和 Orca 版本。改动左栏识别条件时，确认识别失败会保留原列表。不要提交真实会话、设备名、令牌或用户资料。
 
-请从 main 创建工作分支，提交 Pull Request 时附上复现方式和验证结果。分组与排序逻辑位于 `src/model.js`，界面位于 `src/renderer.js` 和 `src/manager.js`，启动与插件控制逻辑在 `src/StartOrca.cs`、`launch.cjs` 和 `plugin/`。修改原生界面识别条件时，同时检查不兼容时是否能恢复原界面。
+请遵守[社区约定](CODE_OF_CONDUCT.md)，安全问题走[私密报告](SECURITY.md#私密报告)。
 
-提交包含界面调整时，请使用测试资料验证新建、折叠、跨组拖动、改名、重开恢复、搜索和不兼容时退回原界面。附上 Windows、Node.js、Orca 版本并说明有无使用其他左栏工具。请勿提供真实会话、设备名、令牌或用户数据目录。
+## 发布
 
-请遵守[社区约定](CODE_OF_CONDUCT.md)，安全问题按[私密报告流程](SECURITY.md)处理。
+标签用 `v<版本>`。把同一次构建的 ZIP、`kk-orca-bot-pro-<版本>-update.json.gz` 和各自的 `.sha256` 一起上传，缺少更新包时旧版不会提示更新。带运行时的 ZIP 用 `-WithRuntime` 构建，PATH 最前面须是 Node.js 官方发行包的目录，里面有 `node.exe` 和 `LICENSE`。

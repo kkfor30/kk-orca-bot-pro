@@ -4,42 +4,13 @@ import {EventEmitter} from 'node:events'
 import {setImmediate as settled} from 'node:timers/promises'
 import path from 'node:path'
 import fs from 'node:fs'
-import os from 'node:os'
 import {pathToFileURL} from 'node:url'
 import {createRequire} from 'node:module'
 const require=createRequire(import.meta.url)
 const {sidebar}=require('../src/sidebar.cjs')
 const {EXE}=require('../src/windows.cjs')
-const {sessionGate}=require('../plugin/session-gate.cjs')
-const {version}=require('../package.json')
 const home=pathToFileURL(path.join(path.dirname(EXE),'resources','app.asar','out','renderer','index.html')).href
-const info={version:'1.4.313',labels:{}}
-test('插件进程在删除登记前退出，新进程可在同一窗口内恢复，损坏的运行记录不放行', t=>{
-  const root=fs.mkdtempSync(path.join(process.env.ORCA_GROUPS_TEST_TMP||os.tmpdir(),'obg-'))
-  t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
-  const runtime=path.join(root,'orca-runtime.json')
-  fs.writeFileSync(runtime,'{"pid":22}')
-  const alive=new Set([22,23,24,25])
-  const gate=sessionGate(root,22,x=>alive.has(x))
-  const owner={pid:22,supervisor:23,mode:'plugin',version,session:'c'.repeat(48)}
-  assert.ok(gate.publish(owner,'waiting'))
-  gate.register(gate.owner(),24,version)
-  assert.equal(gate.granted(owner,version),true)
-  alive.delete(24)
-  assert.equal(gate.granted(owner,version),false)
-  const off=gate.register(gate.owner(),25,version)
-  assert.equal(gate.granted(owner,version),true)
-  assert.equal(gate.granted(owner,'0.0.1'),false)
-  fs.writeFileSync(runtime,'{}')
-  assert.equal(gate.granted(owner,version),false)
-  fs.writeFileSync(runtime,'{"pid":22}')
-  off()
-  assert.equal(gate.granted(owner,version),false)
-  gate.register(gate.owner(),25,version)
-  alive.delete(23)
-  assert.equal(gate.granted(owner,version),false)
-  gate.close(owner)
-})
+const info={version:'1.4.315',labels:{}}
 function desktop(onUpdate) {
   const client=new EventEmitter(), windows=new Map()
   const add=id=>windows.set(id,{active:false,context:1,down:false})
@@ -61,8 +32,8 @@ function desktop(onUpdate) {
     const exp=p.expression
     let value
     if(exp.startsWith('(function inspectSidebar('))value=win.probe||'ready'
-    else if(exp.includes('/* Orca Bot Groups for Windows'))win.active=true
-    else if(exp.includes('?.pulse'))value=win.active?{active:!win.beforePaint&&!win.search,searching:!!win.search,reason:win.reason,updateRequest:win.request}:undefined
+    else if(exp.includes('/* kk OrcaBot Pro for Windows'))win.active=true
+    else if(exp.includes('?.pulse'))value=win.active?{active:!win.search,searching:!!win.search,reason:win.reason,updateRequest:win.request}:undefined
     else if(exp.includes('?.dispose'))win.active=false
     return {result:{value}}
   }
@@ -84,11 +55,11 @@ test('侧栏只转发本次提示中的版本号，停用后不受理更新',asy
   await d.tick(false,meta)
   assert.deepEqual(calls,[meta.update.version])
 })
-test('新版本也先检查界面，未展开、原生文件夹和异常列表不注入，结构恢复后自动加载',async()=>{
+test('新版本也先检查界面，未展开、已有实例和异常列表不注入，结构恢复后自动加载',async()=>{
   const d=desktop(), future={version:'9.99.0',labels:{}}
   d.add('a')
   const w=d.windows.get('a')
-  for(const state of ['waiting','searching','native','occupied','incompatible']){
+  for(const state of ['waiting','searching','occupied','incompatible']){
     w.probe=state
     await d.tick(true,future)
     assert.equal(await d.tick(true,future),state)
@@ -97,11 +68,14 @@ test('新版本也先检查界面，未展开、原生文件夹和异常列表�
   w.probe='ready'
   await d.tick(true,future)
   assert.equal(await d.tick(true,future),'active')
-  w.reason='native'
-  w.probe='native'
+  w.search=true
+  await d.tick(true,future)
+  assert.equal(await d.tick(true,future),'searching')
+  w.reason='incompatible'
+  w.probe='incompatible'
   await d.tick(true,future)
   assert.equal(w.active,false)
-  assert.equal(await d.tick(true,future),'native')
+  assert.equal(await d.tick(true,future),'incompatible')
 })
 test('渲染失败只撤下当前窗口，重载前不循环注入', async()=>{
   const d=desktop()
@@ -119,25 +93,17 @@ test('渲染失败只撤下当前窗口，重载前不循环注入', async()=>{
   await d.tick(true)
   assert.equal(w.active,true)
 })
-test('首次渲染前不显示列表缺失，下一次绘制后报告启用',async()=>{
-  const d=desktop()
-  d.add('a')
-  d.windows.get('a').beforePaint=true
-  await d.tick(true)
-  d.windows.get('a').beforePaint=false
-  assert.equal(await d.tick(true),'waiting')
-  assert.equal(await d.tick(true),'active')
-})
-test('原生搜索期间不报列表缺失，清空搜索后恢复分组',async()=>{
+test('Orca 版本过旧时撤下并说明原因，不反复加载', async()=>{
   const d=desktop()
   d.add('a')
   await d.tick(true)
-  d.windows.get('a').search=true
-  assert.equal(await d.tick(true),'active')
-  assert.equal(await d.tick(true),'searching')
-  d.windows.get('a').search=false
+  const w=d.windows.get('a')
+  w.reason='old'
   await d.tick(true)
-  assert.equal(await d.tick(true),'active')
+  w.reason=''
+  assert.equal(await d.tick(true),'old')
+  assert.equal(await d.tick(true),'old')
+  assert.equal(w.active,false)
 })
 test('停用期间重载，再启用时使用新页面',async()=>{
   const d=desktop()
@@ -163,157 +129,123 @@ test('窗口失效不会妨碍另一个窗口停用或恢复',async()=>{
   await d.tick(true)
   assert.equal(d.windows.get('b').active,true)
 })
+// Runs the built bundle in a window that has storage and events but no Bots list yet.
+async function headless(data={}, clock={now:Date.now()}) {
+  const {runInNewContext}=await import('node:vm')
+  const styles=new Set(), events=new Map()
+  const handlers={addEventListener:(name,f)=>events.set(name,f),removeEventListener:name=>events.delete(name)}
+  const node=()=>({dataset:{},style:{},setAttribute(){},addEventListener(){},appendChild(){},remove(){styles.delete(this)}})
+  const document={...handlers,documentElement:{classList:{contains:()=>true}},head:{appendChild:s=>styles.add(s)},body:{},
+    querySelector:()=>null,querySelectorAll:()=>[],createElement:node}
+  const localStorage={getItem:k=>data[k]??null,setItem:(k,v)=>{data[k]=v},removeItem:k=>{delete data[k]}}
+  // Like a browser: this window hears its own storage events too.
+  const window={...handlers,localStorage,dispatchEvent:e=>events.get(e.type)?.(e)}
+  const timer={}
+  const source=fs.readFileSync(new URL('../dist/sidebar.js',import.meta.url),'utf8')
+    .replace('window.__orcaBotGroups = {','window.__orcaBotGroups = { saveConfig, store, M, read:()=>({cfg,home,layout}),')
+  const refused=runInNewContext(source.trim().replace(/;$/,''),{document,window,Date:{now:()=>clock.now},
+    StorageEvent:class{constructor(type,o){this.type=type;this.key=o.key}},setTimeout,clearTimeout,setInterval:f=>{timer.tick=f;return f},clearInterval:()=>{timer.tick=null}})
+  return {api:window.__orcaBotGroups,window,styles,events,timer,refused}
+}
+const FOLDERS='orca.botSidebarFolders.v1', HOME='orcaBotGroups.home.v1'
+const stored=()=>JSON.stringify({folders:[{id:'w',name:'工作',icon:'Code',color:'#3786ea',folded:false,keys:['local/1','runtime:x/2']}],loose:['local/3']})
+
 test('控制器失联后自动移除视图、计时器和样式，正常心跳会续期', async()=>{
-  const {runInNewContext}=await import('node:vm')
-  let now=1000, tick
-  const styles=new Set()
-  const events=new Set()
-  const handlers={
-    addEventListener:name=>events.add(name),removeEventListener:name=>events.delete(name)
-  }
-  const document={...handlers,head:{appendChild:s=>styles.add(s)},
-    body:{classList:{contains:()=>false,remove:()=>{}}},
-    querySelector:()=>null,
-    createElement:()=>({setAttribute(){},remove(){styles.delete(this)}})}
-  const win={...handlers,localStorage:{getItem:()=>null}}
-  const source=fs.readFileSync(new URL('../dist/sidebar.js',import.meta.url),'utf8')
-  runInNewContext(source,{
-    document,window:win,navigator:{platform:'Win32'},Date:{now:()=>now},
-    requestAnimationFrame:()=>{},setInterval:fn=>{tick=fn;return fn},
-    clearInterval:()=>{tick=null}
-  })
-  assert.equal(styles.size,2)
-  now+=10000
-  win.__orcaBotGroups.pulse()
-  now+=6500
-  tick()
-  assert.ok(win.__orcaBotGroups)
-  now+=10000
-  tick()
-  assert.equal(win.__orcaBotGroups,undefined)
-  assert.equal(tick,null)
-  assert.equal(styles.size,0)
-  assert.equal(events.size,0)
+  const clock={now:1000}, w=await headless({},clock)
+  assert.equal(w.styles.size,1)
+  clock.now+=10000
+  w.api.pulse()
+  clock.now+=6500
+  w.timer.tick()
+  assert.ok(w.window.__orcaBotGroups)
+  clock.now+=10000
+  w.timer.tick()
+  assert.equal(w.window.__orcaBotGroups,undefined)
+  assert.equal(w.timer.tick,null)
+  assert.equal(w.styles.size,0)
+  assert.equal(w.events.size,0)
 })
-
-test('两个窗口按顺序操作时，折叠保留其他窗口的归类，旧撤销不会覆盖新布局', async()=>{
-  const {runInNewContext}=await import('node:vm')
-  const key='orcaBotGroups.windows.v1'
-  let data=JSON.stringify({groups:[{id:'g-work',name:'工作'}]})
-  const localStorage={getItem:()=>data,setItem:(_,s)=>{data=s}}
-  const source=fs.readFileSync(new URL('../dist/sidebar.js',import.meta.url),'utf8')
-  // Expose the same click handler to a headless window without adding a public command.
-  const entry=source.replace('window.__orcaBotGroups = {','window.__orcaBotGroups = { toggleGroup, setAll,')
-  function open(){
-    const listeners=new Map()
-    const handlers={addEventListener:(n,f)=>listeners.set(n,f),removeEventListener:n=>listeners.delete(n)}
-    const document={...handlers,head:{appendChild(){}},body:{classList:{contains:()=>false,remove:()=>{}}},
-      querySelector:()=>null,createElement:()=>({setAttribute(){},remove(){}})}
-    const window={...handlers,localStorage}
-    runInNewContext(entry,{document,window,navigator:{platform:'Win32'},requestAnimationFrame:()=>{},setInterval:f=>f,clearInterval(){}})
-    return {app:window.__orcaBotGroups,storage:()=>listeners.get('storage')?.({key,storageArea:localStorage})}
-  }
-  const a=open(),b=open()
-  const newer=b.app.exportConfig()
-  newer.groups.push({id:'g-new',name:'研发'})
-  newer.assign['local/123']='g-new'
-  b.app.importConfig(newer)
-  // A has not yet received its queued storage event.
-  a.app.toggleGroup('g-work')
-  assert.equal(JSON.parse(data).assign['local/123'],'g-new')
-  assert.equal(JSON.parse(data).collapsed['g-work'],true)
-  b.storage()
-  assert.equal(b.app.exportConfig().collapsed['g-work'],true)
-  const previous=a.app.exportConfig()
-  const later=b.app.exportConfig()
-  later.hidden['local/123']=true
-  b.app.importConfig(later)
-  a.app.importConfig(previous)
-  assert.equal(JSON.parse(data).hidden['local/123'],true)
-  a.storage()
-  assert.equal(a.app.exportConfig().hidden['local/123'],true)
-  const added=b.app.exportConfig()
-  added.groups.push({id:'g-last',name:'最后新增'})
-  b.app.importConfig(added)
-  a.app.setAll(true)
-  assert.equal(JSON.parse(data).collapsed['g-last'],true)
-  b.app.setAll(false)
-  assert.deepEqual(JSON.parse(data).collapsed,{})
-  a.app.dispose()
-  b.app.dispose()
+test('只读取时不改动 Orca 的文件夹，数据读不懂时不加载也不写入', async()=>{
+  const data={[FOLDERS]:stored()}
+  const w=await headless(data)
+  w.api.pulse()
+  w.api.dispose()
+  assert.deepEqual(data,{[FOLDERS]:stored()})
+  const odd={[FOLDERS]:'{"folders":{}}'}
+  assert.equal((await headless(odd)).refused,'layout')
+  assert.deepEqual(odd,{[FOLDERS]:'{"folders":{}}'})
 })
-
-test('短暂文件占用容忍一次轮询，过期、显式停用或进程结束立即失效', t=>{
-  const root=fs.mkdtempSync(path.join(process.env.ORCA_GROUPS_TEST_TMP||os.tmpdir(),'obg-lock-'))
-  t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
-  let now=Date.now()
-  t.mock.method(Date,'now',()=>now)
-  const runtime=path.join(root,'orca-runtime.json')
-  fs.writeFileSync(runtime,'{"pid":42}')
-  const alive=new Set([42,43,44])
-  const gate=sessionGate(root,42,p=>alive.has(p))
-  const owner={pid:42,supervisor:43,session:'d'.repeat(48),mode:'plugin',version}
-  gate.publish(owner,'active')
-  const revoke=gate.register(gate.owner(),44,version)
-  assert.equal(gate.granted(owner,version),true)
-  const read=fs.readFileSync,rename=fs.renameSync
-  let occupied=true
-  t.mock.method(fs,'readFileSync',(name,...args)=>{
-    if(occupied && name===runtime)throw Object.assign(Error(),{code:'EBUSY'})
-    return read(name,...args)
-  })
-  t.mock.method(fs,'renameSync',(from,to)=>{
-    if(occupied && to.endsWith('desktop-42.json'))throw Object.assign(Error(),{code:'EPERM'})
-    return rename(from,to)
-  })
-  now+=850
-  assert.equal(gate.publish(owner,'active'),false)
-  assert.equal(gate.granted(owner,version),true)
-  const cold=sessionGate(root,42,p=>alive.has(p))
-  assert.equal(cold.scoped(),false)
-  revoke()
-  assert.equal(gate.granted(owner,version),false)
-  now+=2500
-  assert.equal(gate.scoped(),false)
-  occupied=false
-  assert.equal(gate.scoped(),true)
-  gate.register(gate.owner(),44,version)
-  occupied=true
-  alive.delete(44)
-  assert.equal(gate.granted(owner,version),false)
+test('两个窗口先后操作时保留对方的改动，面板里的旧配置不会覆盖新布局', async()=>{
+  const data={[FOLDERS]:stored()}
+  const a=await headless(data), b=await headless(data), {M}=a.api
+  const old=a.api.read().cfg
+  assert.equal(b.api.saveConfig(c=>M.setHidden(c,'local/1',true)),true)
+  assert.equal(a.api.saveConfig(c=>M.setPinned(c,'runtime:x/2',true)),true)
+  assert.deepEqual(JSON.parse(data[FOLDERS]).folders.map(f=>[f.id,f.keys]),
+    [['kk-pinned',['runtime:x/2']],['w',[]],['kk-hidden',['local/1']]])
+  b.api.saveConfig(c=>M.setPinned(c,'runtime:x/2',false))
+  assert.equal(a.api.saveConfig(old),false)
+  assert.deepEqual(JSON.parse(data[FOLDERS]).folders.map(f=>f.id),['w','kk-hidden'])
+  a.api.saveConfig(c=>M.setHidden(c,'local/1',false))
+  assert.deepEqual(JSON.parse(data[FOLDERS]),JSON.parse(stored()))
 })
-
-test('左栏连续切换遵循分组顺序，跳过折叠项，输入时不接管按键', async()=>{
-  const {runInNewContext}=await import('node:vm')
-  const source=fs.readFileSync(new URL('../dist/sidebar.js',import.meta.url),'utf8')
-  const switches=[]
-  let active=0, tab=null
-  const composer={tagName:'DIV',closest:s=>s.includes('ProseMirror')||s.includes('contenteditable')?composer:null}
-  const listeners={addEventListener(){},removeEventListener(){}}
-  const document={...listeners,head:{appendChild(){}},body:{classList:{contains:()=>true,remove(){}}},
-    querySelector:()=>null,createElement:()=>({setAttribute(){},remove(){}})}
-  const list={isConnected:true,style:{},closest:()=>null,tagName:'DIV',
-    getClientRects:()=>[{}],focus:()=>{document.activeElement=list},
-    hasAttribute:()=>tab!==null,getAttribute:()=>tab,setAttribute:(_,v)=>{tab=v},removeAttribute:()=>{tab=null}}
-  const rows=[0,1,2,3,4].map(i=>{
-    const surface={tagName:'DIV',closest:()=>null,hasAttribute:()=>active===i,
-      click(){active=i; switches.push(i);document.activeElement=composer}}
-    return {surface,hasAttribute:n=>n==='data-index',getAttribute:()=>String(i),scrollIntoView(){},
-      querySelector:s=>s.includes('sidebar-entry')?{getAttribute:()=>'local/'+i}:s.includes('card-surface')?surface:null}
-  })
-  const body={parentElement:list,isConnected:true,children:rows,contains:n=>rows.some(r=>r.surface===n),
-    querySelectorAll:()=>[],removeAttribute(){}}
-  const data={groups:[{id:'g-a',name:'A'},{id:'g-b',name:'B'}],assign:{'local/1':'g-b','local/3':'g-a','local/0':'g-a'},
-    collapsed:{'g-b':true},order:{'g-a':['local/0','local/3']}}
-  const window={...listeners,body,localStorage:{getItem:()=>JSON.stringify(data)}}
-  const script=source.replace('window.__orcaBotGroups = {','container=window.body;window.__orcaBotGroups = {')
-  runInNewContext(script,{window,document,navigator:{platform:'Win32'},setInterval:()=>1,clearInterval(){},requestAnimationFrame(){}})
-  document.activeElement=rows[0].surface
-  const api=window.__orcaBotGroups
-  api.step('down'); api.step('down'); api.step('down')
-  document.activeElement=composer
-  api.step('up')
-  assert.deepEqual(switches,[3,2,4])
-  api.dispose()
-  assert.equal(tab,null)
+test('设备视图停用或关闭窗口时还原用户的文件夹，下次加载再恢复设备视图', async()=>{
+  const data={[FOLDERS]:stored()}
+  let w=await headless(data)
+  const {layout,home}=w.api.read()
+  w.api.store(layout,{...home,view:'device'},['local/4'])
+  const ids=()=>JSON.parse(data[FOLDERS]).folders.map(f=>f.id)
+  assert.deepEqual(ids(),['kk-device:local','kk-device:runtime:x'])
+  w.events.get('pagehide')()
+  assert.deepEqual(JSON.parse(data[FOLDERS]),JSON.parse(stored()))
+  w=await headless(data)
+  assert.deepEqual(ids(),['kk-device:local','kk-device:runtime:x'])
+  w.api.dispose()
+  assert.deepEqual(JSON.parse(data[FOLDERS]),JSON.parse(stored()))
+  assert.equal(JSON.parse(data[HOME]).view,'device')
+})
+test('另一个窗口改过归属的隐藏条目，恢复时回到新位置', async()=>{
+  const data={[FOLDERS]:stored()}
+  const a=await headless(data), b=await headless(data), {M}=a.api
+  a.api.saveConfig(c=>M.setHidden(c,'local/1',true))
+  b.api.pulse()
+  a.api.saveConfig(c=>({...c,assign:{...c.assign,'local/1':undefined},order:{...c.order,'g-w':['runtime:x/2'],[M.UNGROUPED]:['local/3','local/1']}}))
+  b.api.saveConfig(c=>M.setHidden(c,'local/1',false))
+  const {folders,loose}=JSON.parse(data[FOLDERS])
+  assert.deepEqual([folders[0].keys,loose],[['runtime:x/2'],['local/3','local/1']])
+})
+test('设备视图里稍后查到的设备名会替换「远程设备」，并留给下次启动', async()=>{
+  const data={[FOLDERS]:stored()}
+  const w=await headless(data), {layout,home}=w.api.read()
+  w.api.store(layout,{...home,view:'device'},[])
+  const names=()=>JSON.parse(data[FOLDERS]).folders.map(f=>f.name)
+  assert.deepEqual(names(),['本机','远程设备'])
+  w.api.setRuntime({version:'1.4.315',labels:{local:'desk','runtime:x':'studio'}})
+  assert.deepEqual(names(),['desk','studio'])
+  w.api.setRuntime({version:'1.4.315',labels:{}})
+  assert.deepEqual(names(),['desk','studio'])
+  assert.equal(JSON.parse(data[HOME]).labels['runtime:x'],'studio')
+})
+test('存储已满时保留原布局，不当作已保存', async()=>{
+  const data={[FOLDERS]:stored()}
+  const w=await headless(data), {M}=w.api
+  w.window.localStorage.setItem=(k,v)=>{if(k===FOLDERS)throw Error('QuotaExceededError');data[k]=v}
+  assert.equal(w.api.saveConfig(c=>M.setHidden(c,'local/1',true)),false)
+  assert.equal(data[FOLDERS],stored())
+  assert.equal(w.api.read().cfg.hidden['local/1'],undefined)
+  const {layout,home}=w.api.read()
+  assert.equal(w.api.store(layout,{...home,view:'device'},[]),false)
+  assert.deepEqual(data,{[FOLDERS]:stored()})
+})
+for(const quit of [true,false])test('从设备视图'+(quit?'退出':'切回文件夹')+'时写入失败，用户的文件夹仍可找回', async()=>{
+  const data={[FOLDERS]:stored()}
+  let w=await headless(data)
+  const {layout,home}=w.api.read()
+  w.api.store(layout,{...home,view:'device'},[])
+  w.window.localStorage.setItem=(k,v)=>{if(k===FOLDERS)throw Error('QuotaExceededError');data[k]=v}
+  if(quit)w.api.dispose()
+  else assert.equal(w.api.store(layout,{...home,view:'folder'},[]),false)
+  w=await headless(data)
+  w.api.dispose()
+  assert.deepEqual(JSON.parse(data[FOLDERS]),JSON.parse(stored()))
 })

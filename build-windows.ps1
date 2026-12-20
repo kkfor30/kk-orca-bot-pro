@@ -13,31 +13,27 @@ if ($WithRuntime) { Write-Output "Bundled Node.js architecture: $($runtimeInfo.a
 & $node (Join-Path $PSScriptRoot 'build.cjs')
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 $version = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'package.json') -Encoding UTF8 -Raw | ConvertFrom-Json).version
-$pluginVersion=(Get-Content -LiteralPath (Join-Path $PSScriptRoot 'plugin\orca-plugin.json') -Encoding UTF8 -Raw|ConvertFrom-Json).version
-if ($pluginVersion -ne $version){ throw 'Plugin and controller versions differ.' }
-foreach($name in @('OrcaGroups','OrcaGroupsPlugin')) {
-  $define = if($name -eq 'OrcaGroupsPlugin'){'/define:PLUGIN'}else{'/define:STANDALONE'}
-  & $compiler /nologo /target:winexe /optimize+ /codepage:65001 $define /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll "/out:$PSScriptRoot\$name.exe" "$PSScriptRoot\src\StartOrca.cs"
-  if ($LASTEXITCODE -ne 0) { throw 'Compiler failed.' }
-  if (Test-Path -LiteralPath "$env:LOCALAPPDATA\Programs\orca\Orca.exe" -PathType Leaf) {
-    $probe = Start-Process -FilePath "$PSScriptRoot\$name.exe" -ArgumentList '--check' -WindowStyle Hidden -Wait -PassThru
-    if ($probe.ExitCode -ne 0) { throw 'Windows launcher preflight failed.' }
-  }
+$launcher = Join-Path $PSScriptRoot 'OrcaGroups.exe'
+& $compiler /nologo /target:winexe /optimize+ /codepage:65001 /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll "/out:$launcher" "$PSScriptRoot\src\StartOrca.cs"
+if ($LASTEXITCODE -ne 0) { throw 'Compiler failed.' }
+if (Test-Path -LiteralPath "$env:LOCALAPPDATA\Programs\orca\Orca.exe" -PathType Leaf) {
+  $probe = Start-Process -FilePath $launcher -ArgumentList '--check' -WindowStyle Hidden -Wait -PassThru
+  if ($probe.ExitCode -ne 0) { throw 'Windows launcher preflight failed.' }
 }
 $release = Join-Path $PSScriptRoot 'release'
 [void][IO.Directory]::CreateDirectory($release)
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-function New-SidebarArchive([string]$Flavor, [string[]]$Files, [bool]$Runtime=$false) {
-    $base = "orca-bot-groups-windows-$version-$Flavor"
+function New-SidebarArchive([bool]$Runtime) {
+    $base = "kk-orca-bot-pro-windows-$version"
     if($Runtime){$base+='-with-node-'+$runtimeInfo.arch}
     $zipPath = Join-Path $release "$base.zip"
     $stream = [IO.File]::Open($zipPath, [IO.FileMode]::Create, [IO.FileAccess]::Write)
     try {
         $zip = New-Object System.IO.Compression.ZipArchive($stream, [IO.Compression.ZipArchiveMode]::Create, $true)
         try {
-            foreach ($file in $Files) {
+            foreach ($file in $files) {
                 $path = Join-Path $PSScriptRoot $file
                 [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $path, "$base/$file")
             }
@@ -56,28 +52,12 @@ function New-SidebarArchive([string]$Flavor, [string[]]$Files, [bool]$Runtime=$f
     Write-Output "$base.zip  $hash"
 }
 
-$common = @('README.md','INSTALL.md','LICENSE','THIRD_PARTY_NOTICES.md',
-            'assets/readme/hero.svg','assets/readme/view-category.png','assets/readme/view-device.png',
-            'docs/manager.png','docs/category.png','docs/device.png','docs/guide.md',
-            'Try-Isolated.ps1','package.json','launch.cjs','src/sidebar.cjs','src/windows.cjs','src/runtime-info.cjs','src/compatibility.js',
-            'src/updates.cjs','plugin/session-gate.cjs','SECURITY.md','CHANGELOG.md','CONTRIBUTING.md','CODE_OF_CONDUCT.md')
-$addon = @('plugin/orca-plugin.json','plugin/worker.mjs','plugin/README.md')
-$companion=$common+$addon+@('dist/sidebar.js','OrcaGroupsPlugin.exe')
-$setup=@('installer/build.cjs','installer/manage.cjs','installer/shortcuts.cjs','installer/Shortcuts.cs',
-         'installer/zip.cjs','Setup-Shortcuts.cmd','Restore-Shortcuts.cmd')
-$portable=$common+$setup+@('dist/sidebar.js','OrcaGroups.exe')
-New-SidebarArchive -Flavor 'portable' -Files $portable
-New-SidebarArchive -Flavor 'plugin-preview' -Files $companion
-if($WithRuntime){
-    New-SidebarArchive -Flavor 'portable' -Files $portable -Runtime $true
-    New-SidebarArchive -Flavor 'plugin-preview' -Files $companion -Runtime $true
-}
-$dev = @('src/renderer.js','src/manager.js','src/manager.css','src/transfer.js','src/model.js','src/StartOrca.cs',
-         'build.cjs','build-windows.ps1','installer/cli.cjs','test/installer.test.mjs','test/launcher.test.mjs',
-         'test/model.test.mjs','test/windows.test.mjs','test/transfer.test.mjs','test/updates.test.mjs',
-         'test/session-gate.test.mjs','test/lifecycle.test.mjs','test/compatibility.test.mjs',
-         '.github/workflows/ci.yml','.github/PULL_REQUEST_TEMPLATE.md',
-         '.github/ISSUE_TEMPLATE/bug_report.md','.github/ISSUE_TEMPLATE/feature_request.md','.gitignore','.gitattributes')
-New-SidebarArchive -Flavor 'source' -Files ($common+$addon+$setup+$dev)
+$files = @('OrcaGroups.exe','Setup-Shortcuts.cmd','Restore-Shortcuts.cmd','Try-Isolated.ps1','package.json','launch.cjs','dist/sidebar.js',
+           'src/sidebar.cjs','src/windows.cjs','src/runtime-info.cjs','src/compatibility.js','src/updates.cjs','plugin/session-gate.cjs',
+           'installer/build.cjs','installer/manage.cjs','installer/shortcuts.cjs','installer/Shortcuts.cs','installer/zip.cjs',
+           'README.md','INSTALL.md','SECURITY.md','CHANGELOG.md','LICENSE','THIRD_PARTY_NOTICES.md','assets/readme/hero.svg',
+           'docs/guide.md','docs/folder.png','docs/device.png','docs/manager.png')
+New-SidebarArchive $false
+if ($WithRuntime) { New-SidebarArchive $true }
 & $node (Join-Path $PSScriptRoot 'src\updates.cjs') --pack
 if ($LASTEXITCODE -ne 0) { throw 'Update package failed.' }

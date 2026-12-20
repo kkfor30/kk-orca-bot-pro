@@ -5,7 +5,7 @@ var OBG_TRANSFER = (function(){
     return JSON.stringify({format:'sidebar-groups',schema:1,config},null,2)
   }
   function unpack(text,model,entries){
-    const fail=()=>{throw new Error('文件格式不正确或版本不受支持。当前分类未改动。')}
+    const fail=()=>{throw new Error('文件格式不正确或版本不受支持。当前文件夹未改动。')}
     const data=JSON.parse(text.replace(/^\uFEFF/,''))
     if(data?.format!=='sidebar-groups'||data.schema!==1)fail()
     const c=data.config
@@ -59,25 +59,8 @@ var OBG_TRANSFER = (function(){
     c.hidden=rename(c.hidden)
     if(c.pinned)c.pinned=c.pinned.map(k=>mapped.get(k))
     for(const ids of Object.values(c.order))for(let i=0;i<ids.length;i++)ids[i]=mapped.get(ids[i])
-    // First-generation local presets predate the public g- identifier scheme.
-    // Translate group ids and their references together, never by display name.
-    if(c.seeded===true && !('seeded' in model.emptyConfig())){
-      const remap=new Map()
-      for(const [index,g] of c.groups.entries()){
-        if(/^g-[A-Za-z0-9-]{1,80}$/.test(g.id))continue
-        let next='g-preset-'+index
-        while(gids.has(next))next+='x'
-        remap.set(g.id,next)
-        gids.add(next)
-        g.id=next
-      }
-      const groupKey=k=>remap.get(k)||k
-      for(const key of Object.keys(c.assign)) c.assign[key]=groupKey(c.assign[key])
-      for(const prop of ['order','collapsed'])c[prop]=Object.fromEntries(Object.entries(c[prop]).map(([k,v])=>[groupKey(k),v]))
-    }
     const normalized=model.normalizeConfig(c)
     if(normalized.groups.length!==c.groups.length)fail()
-    if('seeded' in normalized) normalized.seeded=true
     return {config:normalized,matched,missing:keys.size-matched}
   }
   return {pack,unpack}

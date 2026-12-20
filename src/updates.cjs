@@ -5,7 +5,7 @@ const {createHash} = require('node:crypto')
 const {gzipSync, gunzipSync} = require('node:zlib')
 const {execFile, spawnSync} = require('node:child_process')
 
-const repo = 'kkfor30/kk-orca-bot-sidebar'
+const repo = 'kkfor30/kk-orca-bot-pro'
 const releases = 'https://api.github.com/repos/' + repo + '/releases?per_page=30'
 const cache = '.sidebar-updates'
 const limit = 4 * 1024 * 1024
@@ -15,7 +15,7 @@ const sources = [
 ]
 const payload = ['OrcaGroups.exe', 'package.json', 'dist/sidebar.js', ...sources]
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
-const assetName = version => 'kk-orca-bot-sidebar-' + version + '-update.json.gz'
+const assetName = version => 'kk-orca-bot-pro-' + version + '-update.json.gz'
 const valid = version => typeof version === 'string' &&
   /^(?:0|[1-9]\d{0,7})\.(?:0|[1-9]\d{0,7})\.(?:0|[1-9]\d{0,7})(?:-beta\.(?:0|[1-9]\d{0,7}))?$/.test(version)
 
@@ -55,7 +55,7 @@ async function readGitHub(url, max, metadata = false) {
   const signal = AbortSignal.timeout(metadata ? 15000 : 60000)
   for (let i = 0; i < 3; i++) {
     const res = await fetch(url, {signal, redirect: 'manual', credentials:'omit',
-      headers: {'User-Agent':'kk-orca-bot-sidebar', Accept:metadata ? 'application/vnd.github+json' : 'application/octet-stream'}})
+      headers: {'User-Agent':'kk-orca-bot-pro', Accept:metadata ? 'application/vnd.github+json' : 'application/octet-stream'}})
     if (res.status === 200 && res.body) {
       const chunks = []
       let size = 0
@@ -81,7 +81,7 @@ async function readGitHub(url, max, metadata = false) {
 // accept archive paths, shortcuts, a Node runtime or a profile from a release.
 function pack(root) {
   const {version, name} = JSON.parse(fs.readFileSync(path.join(root, 'package.json')))
-  if (!valid(version) || name !== 'kk-orca-bot-sidebar') throw Error('version')
+  if (!valid(version) || name !== 'kk-orca-bot-pro') throw Error('version')
   const files = {}
   for (const key of payload) {
     const data = key === 'package.json' ? Buffer.from(JSON.stringify({name, version, private:true, type:'commonjs'})) :
@@ -104,7 +104,7 @@ function unpack(bytes, version) {
     files.set(key, Buffer.from(value, 'base64'))
   }
   const pkg = JSON.parse(files.get('package.json'))
-  if (pkg.name !== 'kk-orca-bot-sidebar' || pkg.version !== version || pkg.type !== 'commonjs') throw Error('package')
+  if (pkg.name !== 'kk-orca-bot-pro' || pkg.version !== version || pkg.type !== 'commonjs') throw Error('package')
   return files
 }
 
@@ -162,6 +162,17 @@ function checkAsync(dir) {
     {cwd:dir, windowsHide:true, timeout:20000}, err => resolve(!err)))
 }
 
+// Antivirus software can briefly hold a program it just saw running.
+async function publish(from, to) {
+  for (let left = 20; ; left--) {
+    try { return fs.renameSync(from, to) }
+    catch (err) {
+      if (!left || !['EPERM','EBUSY','EACCES'].includes(err.code)) throw err
+      await new Promise(done => setTimeout(done, 250))
+    }
+  }
+}
+
 async function stage(root, selected, bytes, check = checkAsync) {
   if (bytes.length !== selected.size || hash(bytes) !== selected.digest) throw Error('digest')
   const files = unpack(bytes, selected.version)
@@ -186,7 +197,7 @@ async function stage(root, selected, bytes, check = checkAsync) {
       if (intact(dest,selected.version)) return
       fs.renameSync(dest, temp+'-damaged')
     }
-    fs.renameSync(temp,dest)
+    await publish(temp,dest)
   } finally {
     if (directory(temp)) discard(temp)
   }
@@ -232,7 +243,7 @@ function updater({root, current, notify, log, read = readGitHub, install = stage
       await install(root, offer, bytes)
       try { clean(root, [current,version]) } catch {}
       set('ready')
-      log('侧栏更新 v'+version+' 已通过自检，下次从分组入口启动时生效。')
+      log('侧栏更新 v'+version+' 已通过自检，重启 Orca 后生效。')
     } catch (err) {
       set('error')
       log('侧栏更新未完成，保留当前版本。'+(['digest','preflight','size'].includes(err.message)?err.message:''))
@@ -241,7 +252,7 @@ function updater({root, current, notify, log, read = readGitHub, install = stage
   return {poll, download}
 }
 
-module.exports = {sources, payload, candidate, pack, updater, stage, choose, clean, readGitHub, cache}
+module.exports = {sources, payload, candidate, pack, updater, stage, choose, clean, cache}
 
 if (require.main === module) {
   const root = path.dirname(__dirname)

@@ -30,24 +30,15 @@ jobs:
           }
           $archive = Join-Path $env:RUNNER_TEMP $package.filename
           Set-Location -LiteralPath $env:RUNNER_TEMP
-          $version = npx.cmd --offline --yes "--package=$archive" kk-orca-bot-sidebar --version
+          $version = npx.cmd --offline --yes "--package=$archive" kk-orca-bot-pro --version
           if ($LASTEXITCODE -or $version -ne $package.version) { throw 'npx version check failed.' }
       - run: node --check dist/sidebar.js
-      - name: Verify archive checksums and source coverage
+      - name: Verify release checksums
         shell: pwsh
         run: |
-          $zips = @(Get-ChildItem -LiteralPath release -Filter '*.zip')
-          if ($zips.Count -ne 3) { throw 'Expected two application packages and one source archive.' }
-          $update = @(Get-ChildItem -LiteralPath release -Filter '*-update.json.gz')
-          if ($update.Count -ne 1) { throw 'Expected one standalone update.' }
-          foreach ($zip in ($zips + $update)) {
-            $expected = (Get-Content -LiteralPath ($zip.FullName + '.sha256') -Raw).Split(' ')[0]
-            if ((Get-FileHash -LiteralPath $zip.FullName -Algorithm SHA256).Hash -ne $expected) { throw "Bad checksum for $zip" }
+          $files = @(Get-ChildItem -LiteralPath release -Include '*.zip','*-update.json.gz' -Recurse)
+          if ($files.Count -ne 2) { throw 'Expected one application package and one update.' }
+          foreach ($file in $files) {
+            $expected = (Get-Content -LiteralPath ($file.FullName + '.sha256') -Raw).Split(' ')[0]
+            if ((Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash -ne $expected) { throw "Bad checksum for $file" }
           }
-          $source = $zips | Where-Object Name -Like '*-source.zip'
-          $archive = [IO.Compression.ZipFile]::OpenRead($source.FullName)
-          try {
-            $files = $archive.Entries | ForEach-Object { ($_.FullName -split '/', 2)[1] }
-            $delta = Compare-Object (git ls-files) $files -CaseSensitive
-            if ($delta) { $delta | Format-Table; throw 'Source archive differs from tracked files.' }
-          } finally { $archive.Dispose() }

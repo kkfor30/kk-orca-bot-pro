@@ -1,15 +1,12 @@
 [CmdletBinding()]
 param(
-    [switch]$Plugin,
     [string]$OrcaExe = $env:ORCA_GROUPS_EXE
 )
 
 $ErrorActionPreference = 'Stop'
 if (-not $OrcaExe) { $OrcaExe = Join-Path $env:LOCALAPPDATA 'Programs\orca\Orca.exe' }
 $OrcaExe = (Resolve-Path -LiteralPath $OrcaExe).Path
-$portable = Join-Path $PSScriptRoot 'OrcaGroups.exe'
-$companion = Join-Path $PSScriptRoot 'OrcaGroupsPlugin.exe'
-$entry = if ($Plugin -or !(Test-Path -LiteralPath $portable -PathType Leaf)) { $companion } else { $portable }
+$entry = Join-Path $PSScriptRoot 'OrcaGroups.exe'
 if (!(Test-Path -LiteralPath $entry -PathType Leaf)) { throw 'Launcher missing. Extract the full Windows package or build the project first.' }
 
 # Reuse only the test profile inside this copy. Do not copy credentials, pairing
