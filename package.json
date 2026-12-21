@@ -1,6 +1,6 @@
 {
   "name": "kk-orca-bot-pro",
-  "version": "1.0.0-beta.5",
+  "version": "1.0.0-beta.6",
   "private": true,
   "description": "给 Windows 版 Orca 的 Bots 左栏补上置顶、隐藏、按设备查看和批量整理。",
   "license": "MIT",

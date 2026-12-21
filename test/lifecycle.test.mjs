@@ -182,10 +182,10 @@ test('两个窗口先后操作时保留对方的改动，面板里的旧配置�
   assert.equal(b.api.saveConfig(c=>M.setHidden(c,'local/1',true)),true)
   assert.equal(a.api.saveConfig(c=>M.setPinned(c,'runtime:x/2',true)),true)
   assert.deepEqual(JSON.parse(data[FOLDERS]).folders.map(f=>[f.id,f.keys]),
-    [['kk-pinned',['runtime:x/2']],['w',[]],['kk-hidden',['local/1']]])
+    [['kk-hidden',['local/1']],['kk-pinned',['runtime:x/2']],['w',[]]])
   b.api.saveConfig(c=>M.setPinned(c,'runtime:x/2',false))
   assert.equal(a.api.saveConfig(old),false)
-  assert.deepEqual(JSON.parse(data[FOLDERS]).folders.map(f=>f.id),['w','kk-hidden'])
+  assert.deepEqual(JSON.parse(data[FOLDERS]).folders.map(f=>f.id),['kk-hidden','w'])
   a.api.saveConfig(c=>M.setHidden(c,'local/1',false))
   assert.deepEqual(JSON.parse(data[FOLDERS]),JSON.parse(stored()))
 })
@@ -203,6 +203,24 @@ test('设备视图停用或关闭窗口时还原用户的文件夹，下次加�
   w.api.dispose()
   assert.deepEqual(JSON.parse(data[FOLDERS]),JSON.parse(stored()))
   assert.equal(JSON.parse(data[HOME]).view,'device')
+})
+test('「已隐藏」运行时收起并放在最前，被 Orca 展开后重新收起，停用后回到最后', async()=>{
+  const data={[FOLDERS]:stored()}
+  const a=await headless(data), {M}=a.api
+  const shown=()=>JSON.parse(data[FOLDERS]).folders.map(f=>[f.id,f.folded])
+  a.api.saveConfig(c=>M.setHidden(c,'local/1',true))
+  assert.deepEqual(shown(),[['kk-hidden',true],['w',false]])
+  const opened=JSON.parse(data[FOLDERS])
+  opened.folders[0].folded=false
+  data[FOLDERS]=JSON.stringify(opened)
+  a.events.get('storage')({key:FOLDERS})
+  assert.deepEqual(shown(),[['kk-hidden',true],['w',false]])
+  a.api.dispose()
+  assert.deepEqual(shown(),[['w',false],['kk-hidden',true]])
+  const b=await headless(data)
+  assert.deepEqual(shown(),[['kk-hidden',true],['w',false]])
+  b.api.saveConfig(c=>M.setHidden(c,'local/1',false))
+  assert.deepEqual(JSON.parse(data[FOLDERS]),JSON.parse(stored()))
 })
 test('另一个窗口改过归属的隐藏条目，恢复时回到新位置', async()=>{
   const data={[FOLDERS]:stored()}
@@ -248,4 +266,16 @@ for(const quit of [true,false])test('从设备视图'+(quit?'退出':'切回文�
   w=await headless(data)
   w.api.dispose()
   assert.deepEqual(JSON.parse(data[FOLDERS]),JSON.parse(stored()))
+})
+
+test('1.4.315 停用工具时恢复未分组列表和已隐藏文件夹', async()=>{
+  const data={[FOLDERS]:stored()}, w=await headless(data)
+  w.api.setRuntime(info)
+  w.api.saveConfig(c=>w.api.M.setPinned(c,'local/1',true))
+  w.api.saveConfig(c=>w.api.M.setHidden(c,'runtime:x/2',true))
+  const shown=()=>JSON.parse(data[FOLDERS]).folders.map(f=>f.id)
+  assert.deepEqual(shown(),['kk-hidden','kk-pinned','w','kk-loose'])
+  w.api.dispose()
+  assert.deepEqual(shown(),['kk-pinned','w','kk-hidden'])
+  assert.deepEqual(JSON.parse(data[FOLDERS]).loose,['local/3'])
 })

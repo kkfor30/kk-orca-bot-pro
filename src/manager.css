@@ -101,6 +101,7 @@
 .obg-name-main,.obg-alias{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .obg-name-main{font-weight:550}
 .obg-alias{color:var(--m-hint);font-size:12.5px}
+.obg-unread{display:inline-block;flex:none;width:6px;height:6px;border-radius:50%;background:var(--chat-unread,var(--primary))}
 .obg-device,.obg-under{gap:6px;color:var(--m-hint);font-size:12.5px}
 .obg-device .obg-ic{height:14px;width:14px;opacity:.84}
 .obg-members.by-device .obg-member{min-height:calc(var(--m-step) - 2px)}

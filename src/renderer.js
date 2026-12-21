@@ -2,7 +2,8 @@
 // the local Orca sidebar renderer. No access to Electron's preload bridge.
 //
 // Orca draws the folders, rows, drag and drop and sorting. This file only adds a row of
-// buttons above the list and a pin and hide button on the row under the pointer.
+// buttons above the list, a pin and hide button on the row under the pointer, and keeps the
+// folder of hidden entries out of sight.
 // Orca DOM this file relies on (verified on Windows with Orca 1.4.315):
 //   [data-bot-sidebar-list-slot] > [data-bot-sidebar-list]   the Bots list and its wrapper
 //     [data-index] [data-bot-sidebar-entry=<key>]            one row, e.g. local/<bot uuid>
@@ -49,9 +50,13 @@ function load() {
       rawHome = record
     } catch (_) { /* Only the way back would be lost. */ }
   }
-  if (home.view === 'device') store(layout, home, [])
+  // Orca opens the folder of hidden entries by itself when one of them is shown elsewhere.
+  if (home.view === 'device' || hasHidden() || live.folders.some(f => f.id === F.PIN || f.id === F.LOOSE)) store(layout, home, [])
   return true
 }
+
+const legacyOrder = () => /^1\.4\.315(?:$|[-+])/.test(runtime.version)
+const hasHidden = () => layout.folders.some(f => f.id === F.HIDE)
 
 function tellOrca() {
   window.dispatchEvent(new StorageEvent('storage', {key:FOLDERS_KEY}))
@@ -66,7 +71,10 @@ function put(key, value) {
 function store(nextLayout, nextHome, seen) {
   const device = nextHome.view === 'device'
   nextHome = {...nextHome, saved:device ? nextLayout : null}
-  const shown = device ? F.byDevice(nextLayout, nextHome, [...seen, ...live.folders.flatMap(f => f.keys), ...live.loose]) : nextLayout
+  const view = device ? F.byDevice(nextLayout, nextHome, [...seen, ...live.folders.flatMap(f => f.keys), ...live.loose]) : nextLayout
+  const shown = F.display(view, !device && legacyOrder(), seen)
+  const tail = F.keysOf(shown, F.LOOSE)
+  if (tail.length) nextLayout = {...nextLayout, loose:tail}
   const value = F.write(shown), record = JSON.stringify(nextHome)
   if (value === raw && record === rawHome) return true
   const writes = [[HOME_KEY, record, rawHome], [FOLDERS_KEY, value, raw]]
@@ -125,10 +133,10 @@ function fileLoose(list) {
   if (loose.length) store(layout, home, loose)
 }
 
-// Orca without this tool should show the user's own folders. The next start brings the
-// device view back.
+// Orca without this tool should show the user's own folders, the hidden entries last. The next
+// start brings the device view back.
 function release() {
-  if (pausedReason === 'layout' || home.view !== 'device') return
+  if (pausedReason === 'layout' || (home.view !== 'device' && !hasHidden() && !F.keysOf(live, F.LOOSE).length)) return
   try {
     load()
     disposed = true // This window hears its own storage event and must not file everything again.
@@ -220,6 +228,13 @@ var STATIC_CSS = [
   '.obg-note .obg-do{color:var(--foreground);font-weight:550;background:var(--accent);padding:2px 9px}',
   '.obg-note .obg-do:hover{box-shadow:inset 0 0 0 1px var(--ring)}',
   '.obg-note .obg-later{font-size:15px;padding:2px 5px}',
+  // Only beside our own buttons, so hidden entries are never out of reach.
+  '[data-bot-sidebar-list-slot]:has(>.obg-tools) [data-index]:has([data-bot-folder="' + F.LOOSE + '"]){display:none}',
+  '[data-bot-sidebar-list-slot]:has(>.obg-tools) [data-index]:has([data-bot-folder="' + F.HIDE + '"]){display:none}',
+  '.obg-tools .obg-away{position:relative;gap:4px}',
+  '.obg-away[hidden]{display:none!important}',
+  '.obg-away .obg-ic{width:14px;height:14px}',
+  '.obg-away[data-unread]:after{content:"";position:absolute;right:1px;top:2px;width:6px;height:6px;border-radius:50%;background:var(--chat-unread,var(--primary))}',
   '[data-obg-row]{position:relative}',
   '.obg-row{display:contents}',
   '.obg-row button{display:flex;align-items:center;justify-content:center;position:absolute;padding:0;z-index:3;cursor:pointer;opacity:0;pointer-events:none}',
@@ -275,7 +290,8 @@ function readRows() {
   if (reading) return reading
   const list = findList()
   if (!list) return Promise.resolve(null)
-  reading = openAndRead(list).finally(() => { reading = null })
+  // Marked before the folders open: this window hears about that too and must not fold them back.
+  reading = Promise.resolve().then(() => openAndRead(list)).finally(() => { reading = null })
   return reading
 }
 
@@ -324,9 +340,11 @@ function readRow(wrapper) {
   const key = wrapper.querySelector('[data-bot-sidebar-entry]')?.getAttribute('data-bot-sidebar-entry')
   if (!key) return null
   const face = wrapper.querySelector('[data-worktree-card-surface] .size-8:not(button):not(svg)')
+  const title = wrapper.querySelector('[data-worktree-title-inline-rename]')
   return {
     key, index:Number(wrapper.dataset.index) || 0,
-    name:titleText(wrapper.querySelector('[data-worktree-title-inline-rename]')) || key,
+    name:titleText(title) || key,
+    unread:!!title?.querySelector('.sr-only'), // Orca says so there for screen readers.
     images:[...(face?.querySelectorAll('img') || [])].filter(i => i.src && i.complete && i.naturalWidth).slice(0, 4).map(picture)
   }
 }
@@ -354,12 +372,14 @@ function renderBar() {
     bar = el('div', {class:'obg-tools'}, [
       el('div', {class:'obg-views', role:'group', 'aria-label':'左栏显示方式'}, [
         view(false, '按文件夹', '按 Orca 的文件夹显示'), view(true, '按设备', '按 Bot 和群聊所属设备显示，文件夹会保留')]),
+      el('button', {type:'button', class:'obg-away', onclick:() => void openManager('hidden')}, [managerIcon('hide'), el('span')]),
       el('button', {type:'button', class:'obg-manage', text:'管理', title:'批量移动、置顶、隐藏或恢复 Bot 和群聊', onclick:() => void openManager()})
     ])
     bar.addEventListener('pointerdown', e => e.stopPropagation())
     slot.insertBefore(bar, list)
   }
   for (const b of bar.querySelectorAll('[data-device]')) b.setAttribute('aria-pressed', String((home.view === 'device') === (b.dataset.device === 'true')))
+  showAway(bar, list)
   showHidden(bar)
   showLegacy(bar)
   showUpdate(bar)
@@ -376,6 +396,35 @@ function note(bar, cls, state, text, title, ...actions) {
 }
 const action = (text, label, onclick, cls = 'obg-do') => el('button', {type:'button', class:cls, text, 'aria-label':label, title:label, onclick})
 
+// The header of the hidden folder is still there, out of sight. While the list is scrolled far
+// away Orca does not draw it, and what it said last stays.
+let away = {}
+function showAway(bar, list) {
+  const head = list.querySelector('[data-bot-folder="' + F.HIDE + '"]')
+  const kept = Object.keys(cfg.hidden).length
+  if (!kept) away = {}
+  else if (head) {
+    away = {count:Number(head.querySelector('button[aria-expanded] > :last-child')?.textContent) || kept,
+      unread:!!head.querySelector('.bg-chat-unread,button[aria-expanded] .sr-only'), needs:awaiting(head)?.textContent || ''}
+  }
+  const button = bar.querySelector('.obg-away'), count = kept && (away.count || kept)
+  const text = '查看已隐藏的 ' + count + ' 项' + (away.unread ? '，有未读' : '')
+  button.hidden = !count
+  toggleAttr(button, 'data-unread', !!away.unread)
+  if (button.title !== text) {
+    button.title = text
+    button.setAttribute('aria-label', text)
+    button.lastChild.textContent = count
+  }
+  note(bar, 'obg-needs', away.needs, '已隐藏的 Bot：' + away.needs, '已隐藏的 Bot 在等你处理',
+    action('查看', '查看已隐藏的 Bot 在等什么', () => awaiting(findList()?.querySelector('[data-bot-folder="' + F.HIDE + '"]'))?.click()))
+}
+// Orca's own button for what the bots of a closed folder wait for.
+function awaiting(head) {
+  return head?.querySelector(head.querySelector('[data-bot-folder-header]')
+    ? 'button[aria-expanded] + div button' : 'button:not([aria-expanded])')
+}
+
 function showHidden(bar) {
   if (justHidden && !cfg.hidden[justHidden.key]) forgetHidden()
   if (!justHidden) return note(bar, 'obg-undo-hide')
@@ -384,7 +433,7 @@ function showHidden(bar) {
     if (saveConfig(current => M.setHidden(current, key, false))) forgetHidden()
     renderBar()
   })
-  note(bar, 'obg-undo-hide', key, '已隐藏 ' + name, name + '。在「已隐藏」文件夹里', undo)
+  note(bar, 'obg-undo-hide', key, '已隐藏 ' + name, name + '。之后可从「管理」旁的数字找回', undo)
   justHidden.focus = false
   if (focus) undo.focus({preventScroll:true})
 }
@@ -420,7 +469,7 @@ function showUpdate(bar) {
 // ---------- pin and hide on the row under the pointer ----------
 
 const rowPin = el('button', {type:'button', class:'obg-pin'}, [managerIcon('pin')])
-const rowHide = el('button', {type:'button', class:'obg-hide'})
+const rowHide = el('button', {type:'button', class:'obg-hide'}, [managerIcon('hide')])
 const rowTools = el('div', {class:'obg-row'}, [rowPin, rowHide])
 let row = null
 
@@ -450,14 +499,12 @@ function enterRow(event) {
 
 function labelRow(key) {
   const name = titleText(row.querySelector('[data-worktree-title-inline-rename]')) || key
-  const pinned = cfg.pinned.includes(key), hidden = cfg.hidden[key] === true
+  const pinned = cfg.pinned.includes(key)
   const set = (button, text) => { button.title = text; button.setAttribute('aria-label', text) }
   rowTools.dataset.key = key
   set(rowPin, (pinned ? '取消置顶 ' : '置顶 ') + name)
   rowPin.setAttribute('aria-pressed', String(pinned))
-  rowPin.style.display = hidden ? 'none' : ''
-  set(rowHide, (hidden ? '恢复到原来的位置 ' : '隐藏 ') + name)
-  rowHide.replaceChildren(managerIcon(hidden ? 'show' : 'hide'))
+  set(rowHide, '隐藏 ' + name)
 }
 
 // Orca draws the time, or a badge for a bot in its own window, at the end of the name line,
@@ -495,13 +542,10 @@ for (const button of [rowPin, rowHide]) {
       const on = !cfg.pinned.includes(key)
       if (saveConfig(current => M.setPinned(current, key, on)) && on && list) list.scrollTop = 0
     } else {
-      const on = !cfg.hidden[key]
-      if (!saveConfig(current => M.setHidden(current, key, on))) return
+      if (!saveConfig(current => M.setHidden(current, key, true))) return
       forgetHidden()
-      if (on) {
-        justHidden = {key, name, focus:e.detail === 0}
-        waitHidden()
-      }
+      justHidden = {key, name, focus:e.detail === 0}
+      waitHidden()
       renderBar()
     }
     leaveRow()
@@ -559,7 +603,7 @@ function check() {
     if (reading) return
     let changed = false
     try { changed = load() } catch (_) { return pauseSidebar('layout') }
-    if (list && home.view === 'device') fileLoose(list)
+    if (list && (home.view === 'device' || (legacyOrder() && cfg.pinned.length))) fileLoose(list)
     if (changed) dialog?.changedElsewhere()
     renderBar()
   } catch (err) {
@@ -599,7 +643,7 @@ window.__orcaBotGroups = {
     if (disposed || pausedReason || reading) return
     load()
     const labels = {...home.labels, ...info.labels}
-    if (JSON.stringify(labels) !== JSON.stringify(home.labels)) store(layout, {...home, labels}, [])
+    if ((legacyOrder() && cfg.pinned.length) || JSON.stringify(labels) !== JSON.stringify(home.labels)) store(layout, {...home, labels}, [])
     renderBar()
     dialog?.refresh()
   },
