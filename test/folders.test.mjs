@@ -119,3 +119,28 @@ test('认不出的文件夹数据不读也不改', () => {
   assert.equal(F.write(F.read(null)), null)
   assert.equal(F.readHome('broken').view, 'folder')
 })
+
+test('1.4.315 置顶在未分组条目前，新增条目和手动顺序可还原', () => {
+  const state = change(start(), c => M.setPinned(c, 'local/1', true))
+  const shown = F.display(state.layout, true, ['local/new','local/1'])
+  assert.deepEqual(shown.folders.map(f => f.id), [F.PIN,'a1','b2',F.LOOSE])
+  assert.deepEqual(shown.loose, [])
+  const restored = start(shown, state.home)
+  assert.deepEqual(restored.layout.loose, ['local/new','local/6','local/7'])
+  assert.deepEqual(ids(restored), [F.PIN,'a1','b2'])
+  const unpinned = change(restored, c => M.setPinned(c, 'local/1', false))
+  assert.deepEqual(F.display(unpinned.layout, true, []), unpinned.layout)
+})
+
+test('1.4.316 手动混排保留普通文件夹位置，特殊文件夹不占混排位置', () => {
+  const mixed = {...L, folders:[...L.folders,{id:F.PIN,name:'置顶',keys:['local/p']},
+    {id:F.HIDE,name:'已隐藏',keys:['local/h']}],
+    loose:['local/6','folder:b2','local/7','folder:'+F.PIN,'folder:'+F.HIDE]}
+  const state = start(mixed)
+  const shown = F.display(state.layout, false, [])
+  assert.deepEqual(shown.folders.map(f => f.id), [F.HIDE,F.PIN,'a1','b2'])
+  assert.equal(shown.folders[0].folded, true)
+  assert.deepEqual(shown.loose, ['local/6','folder:b2','local/7'])
+  assert.deepEqual(state.cfg.order[M.UNGROUPED].filter(k => k.startsWith('folder:')), [])
+  assert.ok(!F.byDevice(state.layout,state.home,[]).folders.some(f => f.id.includes('folder:')))
+})

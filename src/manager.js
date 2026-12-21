@@ -11,7 +11,7 @@ function closeManager() {
 }
 disposers.push(closeManager)
 
-async function openManager() {
+async function openManager(scope='visible') {
   closeManager()
   const origin=document.activeElement
   const rows=await readRows()
@@ -112,7 +112,7 @@ async function openManager() {
   box.append(top,panel,file)
   overlay.append(box)
   const selected=new Set()
-  let scope='visible', undo=null, notice='', menuBox=null, editor=null, menuOwner=null
+  let undo=null, notice='', menuBox=null, editor=null, menuOwner=null
   let entries=[],groups=[],filtered=[]
   const d=dialog={node:overlay,keys,origin,dismiss,refresh:render,changedElsewhere(){
     dismiss()
@@ -456,6 +456,7 @@ async function openManager() {
       })
       const title=div('obg-id',label(b.parts[0],'obg-name-main'))
       if(b.parts.length>1)title.append(label(b.parts.slice(1).join(' · '),'obg-alias'))
+      if(b.unread)title.append(el('span',{class:'obg-unread',role:'img','aria-label':'有未读',title:'有未读'}))
       const text=div('obg-details',title)
       if(b.host)text.append(label(b.host,'obg-under'))
       const name=div('obg-who',face(b),text)

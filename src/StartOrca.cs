@@ -11,7 +11,7 @@ using System.Collections.Generic;
 
 [assembly: AssemblyTitle("kk OrcaBot Pro for Windows")]
 [assembly: AssemblyDescription("Windows community sidebar launcher")]
-[assembly: AssemblyVersion("1.0.0.5")]
+[assembly: AssemblyVersion("1.0.0.6")]
 
 internal static class StartOrca {
   static readonly string Folder = AppDomain.CurrentDomain.BaseDirectory;

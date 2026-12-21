@@ -1,12 +1,12 @@
 // Orca 1.4.315 keeps its own bot folders in localStorage. Pinned and hidden entries are two
-// ordinary folders there, so they stay in place when this tool is not running.
+// ordinary folders there, so nothing is lost when this tool is not running.
 // Pure functions: Orca's layout <-> the config used by the manager. Only differences are
 // written back, so names, icons and fields this tool does not know stay as Orca saved them.
 /* global OBG_MODEL */
 var OBG_FOLDERS = (function () {
   'use strict'
   var M = typeof module !== 'undefined' && module.exports ? require('./model.js') : OBG_MODEL
-  const PIN = 'kk-pinned', HIDE = 'kk-hidden', DEVICE = 'kk-device:'
+  const LOOSE = 'kk-loose', PIN = 'kk-pinned', HIDE = 'kk-hidden', DEVICE = 'kk-device:'
   const special = {
     [PIN]: {id:PIN, name:'置顶', icon:{type:'emoji', emoji:'📌'}, color:'#397add', folded:false},
     [HIDE]: {id:HIDE, name:'已隐藏', icon:{type:'emoji', emoji:'🙈'}, color:'#5e758b', folded:true}
@@ -53,10 +53,40 @@ var OBG_FOLDERS = (function () {
     return /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(lead) && rest ? {emoji:lead, name:rest} : {emoji:'', name}
   }
   const title = f => f.icon?.type === 'emoji' ? f.icon.emoji + ' ' + f.name : f.name
+  // Hidden entries are the last folder for the user. While this tool runs, Orca gets that folder
+  // first and closed: it only draws rows near the visible part, and its header, which the
+  // renderer keeps out of sight, tells what the entries in it need.
+  function moveHidden(layout, first) {
+    const hidden = layout.folders.find(f => f.id === HIDE), rest = layout.folders.filter(f => f !== hidden)
+    if (!hidden) return layout
+    return {...layout, folders:first ? [{...hidden, folded:true}, ...rest] : [...rest, {...hidden, folded:true}]}
+  }
   const keysOf = (layout, id) => layout.folders.find(f => f.id === id)?.keys || []
 
+  // 1.4.316 uses folder:<id> slots to interleave folders and loose bots.
+  // Special folders must stay before every slot, including newly discovered bots.
+  const isSlot = key => key.startsWith('folder:')
+  function orderedRoot(layout) {
+    const pin = layout.folders.find(f => f.id === PIN)
+    const folders = pin ? [pin, ...layout.folders.filter(f => f !== pin)] : layout.folders
+    const loose = layout.loose.filter(k => k !== 'folder:' + PIN && k !== 'folder:' + HIDE)
+    return {...layout, folders, loose}
+  }
+
+  // 1.4.315 always paints loose rows first. Keep them in an expanded, headerless
+  // last folder while pinned, and unwrap it on read, disable or version change.
+  function display(layout, legacyOrder, seen) {
+    const shown = moveHidden(orderedRoot(layout), true)
+    if (!legacyOrder || !keysOf(shown, PIN).length) return shown
+    const filed = new Set(shown.folders.flatMap(f => f.keys))
+    const keys = [...new Set([...seen, ...shown.loose])].filter(k => !isSlot(k) && !filed.has(k))
+    if (!keys.length) return shown
+    const tail = {id:LOOSE, icon:'Layers', name:'未分组', folded:false, keys}
+    return {...shown, folders:[...shown.folders, tail], loose:[]}
+  }
+
   function toConfig(layout, home) {
-    const raw = {version:1, groups:[], assign:{}, order:{[M.UNGROUPED]:layout.loose.slice()}, pinned:[], collapsed:{}, hidden:{}}
+    const raw = {version:1, groups:[], assign:{}, order:{[M.UNGROUPED]:layout.loose.filter(k => !isSlot(k))}, pinned:[], collapsed:{}, hidden:{}}
     for (const f of layout.folders) {
       if (f.id === PIN || f.id === HIDE || f.id.startsWith(DEVICE)) continue
       const id = groupId(f.id)
@@ -136,7 +166,9 @@ var OBG_FOLDERS = (function () {
     if (layout.loose.length) {
       for (const f of layout.folders) for (const k of f.keys) if (!filed.has(k) && !known.has(k)) { known.add(k); loose.push(k) }
       const order = after.order[M.UNGROUPED] || [], at = k => order.includes(k) ? order.indexOf(k) : order.length
-      loose.sort((a, b) => at(a) - at(b))
+      const sorted = loose.filter(k => !isSlot(k)).sort((a, b) => at(a) - at(b))
+      let i = 0
+      for (const [index, key] of loose.entries()) if (!isSlot(key)) loose[index] = sorted[i++]
     }
     return {...layout, folders, loose}
   }
@@ -156,7 +188,9 @@ var OBG_FOLDERS = (function () {
 
   // The user's own folders, whichever view Orca shows right now.
   function open(live, home, before, newer) {
-    let layout = live
+    const tail = live.folders.find(f => f.id === LOOSE)
+    if (tail) live = {...live, folders:live.folders.filter(f => f !== tail), loose:[...new Set([...live.loose, ...tail.keys])]}
+    let layout = live = moveHidden(orderedRoot(live), false)
     if (home.saved) {
       layout = underDevices(live, home)
       home = {...home, saved:layout, folds:live.folders.filter(f => f.id.startsWith(DEVICE) && f.folded).map(f => f.id.slice(DEVICE.length))}
@@ -191,7 +225,7 @@ var OBG_FOLDERS = (function () {
     const hosts = new Map()
     for (const key of all) {
       const host = key.split('/')[0]
-      if (aside.has(key)) continue
+      if (isSlot(key) || aside.has(key)) continue
       if (!hosts.has(host)) hosts.set(host, [])
       hosts.get(host).push(key)
     }
@@ -222,6 +256,6 @@ var OBG_FOLDERS = (function () {
     for (const key of Object.keys(old.hidden)) if (!placed.has(key)) next.hidden[key] = true
     return M.normalizeConfig(next)
   }
-  return {PIN, HIDE, read, write, readHome, toConfig, toLayout, learn, open, byDevice, fromLegacy, keysOf}
+  return {PIN, HIDE, LOOSE, display, read, write, moveHidden, readHome, toConfig, toLayout, learn, open, byDevice, fromLegacy, keysOf}
 })()
 if (typeof module !== 'undefined' && module.exports) module.exports = OBG_FOLDERS

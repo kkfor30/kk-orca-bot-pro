@@ -3,18 +3,18 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/kkfor30/kk-orca-bot-pro/releases/download/v1.0.0-beta.5/kk-orca-bot-pro-windows-1.0.0-beta.5-with-node-x64.zip"><strong>下载 x64 ZIP</strong></a> &nbsp;·&nbsp; <a href="#安装">安装</a> &nbsp;·&nbsp; <a href="docs/guide.md">使用指南</a> &nbsp;·&nbsp; <a href="CHANGELOG.md">版本记录</a>
+  <a href="https://github.com/kkfor30/kk-orca-bot-pro/releases/download/v1.0.0-beta.6/kk-orca-bot-pro-windows-1.0.0-beta.6-with-node-x64.zip"><strong>下载 x64 ZIP</strong></a> &nbsp;·&nbsp; <a href="#安装">安装</a> &nbsp;·&nbsp; <a href="docs/guide.md">使用指南</a> &nbsp;·&nbsp; <a href="CHANGELOG.md">版本记录</a>
 </p>
 
 Windows 版 [Orca](https://orca.dev/) 1.4.315 起自带 Bot 文件夹。**kk OrcaBot Pro** 在它上面补了四件事：
 
 - **置顶**：把常用的 Bot 和群聊收进排在最前的「置顶」文件夹。
-- **隐藏**：收起暂时不用的，随时放回原来的位置。
+- **隐藏**：暂时不用的从左栏消失，随时能放回原来的位置。
 - **按设备**：连着几台电脑时，按电脑查看，原来的文件夹不受影响。
 - **管理面板**：搜索、多选，一次移动或隐藏一批，还能备份布局。
 
 <p align="center">
-  <img src="docs/folder.png" width="366" align="top" alt="按文件夹显示。置顶文件夹在最上面，已隐藏的条目收在最下面。">
+  <img src="docs/folder.png" width="366" align="top" alt="按文件夹显示。置顶文件夹在最上面，已隐藏的条目不再出现，「管理」旁显示隐藏了几个。">
   &nbsp;
   <img src="docs/device.png" width="366" align="top" alt="按设备显示。置顶仍在最上面，其余按 desk、lab、studio 三台电脑排列。">
 </p>
@@ -29,7 +29,7 @@ Windows 版 [Orca](https://orca.dev/) 1.4.315 起自带 Bot 文件夹。**kk Orc
 
 需要 Windows 和 Orca 1.4.315 或更新版本。沿用原来的账号、Bot 和会话。
 
-1. [下载 ZIP](https://github.com/kkfor30/kk-orca-bot-pro/releases/download/v1.0.0-beta.5/kk-orca-bot-pro-windows-1.0.0-beta.5-with-node-x64.zip)（[SHA-256](https://github.com/kkfor30/kk-orca-bot-pro/releases/download/v1.0.0-beta.5/kk-orca-bot-pro-windows-1.0.0-beta.5-with-node-x64.zip.sha256)），完整解压。
+1. [下载 ZIP](https://github.com/kkfor30/kk-orca-bot-pro/releases/download/v1.0.0-beta.6/kk-orca-bot-pro-windows-1.0.0-beta.6-with-node-x64.zip)（[SHA-256](https://github.com/kkfor30/kk-orca-bot-pro/releases/download/v1.0.0-beta.6/kk-orca-bot-pro-windows-1.0.0-beta.6-with-node-x64.zip.sha256)），完整解压。
 2. 保存任务，从系统托盘完全退出 Orca，双击 **`OrcaGroups.exe`**。
 3. 询问「以后点原来的 Orca 图标，也要显示左栏工具吗？」时选 **「是」**。以后照常点原图标。
 
